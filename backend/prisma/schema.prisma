@@ -42,6 +42,7 @@ model User {
   studentProfile StudentProfile?
   projects       Project[]
   comments       Comment[]
+  likes          Like[]
 }
 
 model StudentProfile {
@@ -79,14 +80,19 @@ model Project {
   comments Comment[]
 }
 
+// A like belongs to a signed-in user, one per project. viewerToken is only set on
+// legacy anonymous likes from before login was required; new likes never use it.
 model Like {
   id          String   @id @default(cuid())
   projectId   String
   project     Project  @relation(fields: [projectId], references: [id])
-  viewerToken String
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  viewerToken String?
   createdAt   DateTime @default(now())
 
   @@unique([projectId, viewerToken])
+  @@unique([projectId, userId])
 }
 
 model Comment {

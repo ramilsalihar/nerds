@@ -207,25 +207,50 @@ export class ProjectsService {
     }
   }
 
-  async toggleLike(projectId: string, viewerToken: string) {
+  async getLikeStatus(projectId: string, user: AuthenticatedUser) {
     await this.assertExists(projectId);
+    const like = await this.prisma.like.findUnique({
+      where: { projectId_userId: { projectId, userId: user.id } },
+      select: { id: true },
+    });
+    return { liked: !!like };
+  }
+
+  async toggleLike(projectId: string, user: AuthenticatedUser) {
+    const target = await this.prisma.project.findUnique({ where: { id: projectId }, select: { studentId: true } });
+    if (!target) throw new NotFoundException('Project not found');
+    if (target.studentId === user.id) throw new ForbiddenException("You can't like your own project");
+
     const existing = await this.prisma.like.findUnique({
-      where: { projectId_viewerToken: { projectId, viewerToken } },
+      where: { projectId_userId: { projectId, userId: user.id } },
     });
 
-    if (existing) {
-      const [, project] = await this.prisma.$transaction([
-        this.prisma.like.delete({ where: { id: existing.id } }),
-        this.prisma.project.update({ where: { id: projectId }, data: { likeCount: { decrement: 1 } } }),
-      ]);
-      return { liked: false, likeCount: project.likeCount };
-    }
+    try {
+      if (existing) {
+        const [, project] = await this.prisma.$transaction([
+          this.prisma.like.delete({ where: { id: existing.id } }),
+          this.prisma.project.update({ where: { id: projectId }, data: { likeCount: { decrement: 1 } } }),
+        ]);
+        return { liked: false, likeCount: project.likeCount };
+      }
 
-    const [, project] = await this.prisma.$transaction([
-      this.prisma.like.create({ data: { projectId, viewerToken } }),
-      this.prisma.project.update({ where: { id: projectId }, data: { likeCount: { increment: 1 } } }),
-    ]);
-    return { liked: true, likeCount: project.likeCount };
+      const [, project] = await this.prisma.$transaction([
+        this.prisma.like.create({ data: { projectId, userId: user.id } }),
+        this.prisma.project.update({ where: { id: projectId }, data: { likeCount: { increment: 1 } } }),
+      ]);
+      return { liked: true, likeCount: project.likeCount };
+    } catch (err) {
+      // A concurrent request from the same user already created/deleted the like.
+      // The unique (projectId, userId) index kept the count right; report current state.
+      if ((err as { code?: string }).code === 'P2002' || (err as { code?: string }).code === 'P2025') {
+        const [like, project] = await Promise.all([
+          this.prisma.like.findUnique({ where: { projectId_userId: { projectId, userId: user.id } }, select: { id: true } }),
+          this.prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { likeCount: true } }),
+        ]);
+        return { liked: !!like, likeCount: project.likeCount };
+      }
+      throw err;
+    }
   }
 
   async addComment(projectId: string, dto: CreateCommentDto, user: AuthenticatedUser) {
