@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, ImageGallery, ProjectDetailSkeleton, ShareButton, ShareCard, Textarea } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { relativeTime } from '../lib/format'
-import { getViewerToken, hasLiked, setLiked } from '../lib/viewer'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Comment, Project } from '../lib/types'
 import './ProjectDetail.css'
 
 export function ProjectDetail() {
   const { id } = useParams<{ id: string }>()
-  const { user } = useAuth()
+  const { user, token } = useAuth()
+  const navigate = useNavigate()
   const [project, setProject] = useState<Project | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [liked, setLikedState] = useState(false)
@@ -26,8 +26,16 @@ export function ProjectDetail() {
 
   useEffect(loadProject, [id])
   useEffect(() => {
-    if (id) setLikedState(hasLiked(id))
-  }, [id])
+    // Logged-out viewers never see the toggle, so stale state there is harmless.
+    if (!id || !token) return
+    let cancelled = false
+    api<{ liked: boolean }>(`/projects/${id}/like`, { token })
+      .then((r) => !cancelled && setLikedState(r.liked))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [id, token])
 
   async function toggleLike() {
     if (!id || !project) return
@@ -35,9 +43,8 @@ export function ProjectDetail() {
     try {
       const result = await api<{ liked: boolean; likeCount: number }>(`/projects/${id}/like`, {
         method: 'POST',
-        body: { viewerToken: getViewerToken() },
+        token,
       })
-      setLiked(id, result.liked)
       setLikedState(result.liked)
       setProject({ ...project, likeCount: result.likeCount })
     } catch (err) {
@@ -117,9 +124,15 @@ export function ProjectDetail() {
 
       <div className="project-detail__side">
         <Card>
-          <Button variant={liked ? 'tinted' : 'filled'} style={{ width: '100%' }} disabled={likeBusy} onClick={toggleLike}>
-            {liked ? '♥ Liked' : '♡ Like this project'}
-          </Button>
+          {!user ? (
+            <Button variant="filled" style={{ width: '100%' }} onClick={() => navigate('/login')}>
+              ♡ Log in to like
+            </Button>
+          ) : isOwner ? null : (
+            <Button variant={liked ? 'tinted' : 'filled'} style={{ width: '100%' }} disabled={likeBusy} onClick={toggleLike}>
+              {liked ? '♥ Liked' : '♡ Like this project'}
+            </Button>
+          )}
           <p className="project-detail__meta" style={{ marginTop: 8, textAlign: 'center' }}>
             {project.likeCount} {project.likeCount === 1 ? 'like' : 'likes'}
           </p>

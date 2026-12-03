@@ -5,7 +5,6 @@ import { Role } from '../generated/prisma/enums.js';
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
-import { LikeProjectDto } from './dto/like-project.dto.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
 
 interface AuthenticatedUser {
@@ -52,9 +51,17 @@ export class ProjectsController {
     return this.projectsService.remove(id, user);
   }
 
+  // Likes count toward the leaderboard score, so each one is tied to an account.
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/like')
+  getLikeStatus(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.projectsService.getLikeStatus(id, user);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post(':id/like')
-  toggleLike(@Param('id') id: string, @Body() dto: LikeProjectDto) {
-    return this.projectsService.toggleLike(id, dto.viewerToken);
+  toggleLike(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.projectsService.toggleLike(id, user);
   }
 
   @Get(':id/comments')
