@@ -1,6 +1,6 @@
 # Demo Day — Jury page and rubric
 
-Status: **Phases 1–4 built.** Builds on `commands/demo-day.md` (phases 1–8, all built). This doc is the plan we implement from, phase by phase.
+Status: **All phases built (1–5).** Builds on `commands/demo-day.md` (phases 1–8, all built). This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 

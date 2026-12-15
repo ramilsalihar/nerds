@@ -12,6 +12,7 @@ const MAX_CRITERIA = 10
 const SCORE_MIN = 1
 const SCORE_MAX = 10
 const MAX_NOTES = 10
+const SHEET_POLL_MS = 10_000
 
 const isValidScore = (value: number, maxScore: number) => Number.isInteger(value) && value >= SCORE_MIN && value <= maxScore
 
@@ -22,11 +23,22 @@ function useJurySheet(demoDayId: string) {
 
   const load = useCallback(() => {
     api<DemoDayJurySheet>(`/demo-days/${demoDayId}/jury`, { token })
-      .then(setSheet)
+      .then((next) => {
+        setSheet(next)
+        setError(null)
+      })
       .catch((err: Error) => setError(err.message))
   }, [demoDayId, token])
 
-  useEffect(load, [load])
+  // Judges score on their own devices, so keep the admin's view current.
+  // Cells being edited keep their draft, so a refresh never eats a keystroke.
+  useEffect(() => {
+    load()
+    const timer = window.setInterval(() => {
+      if (!document.hidden) load()
+    }, SHEET_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [load])
   return { sheet, setSheet, error, setError, load }
 }
 
@@ -815,7 +827,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
           <p className="demo-admin__muted">
             {sheet.scoresLocked
               ? 'Results are published, so scores are read-only.'
-              : `Judges who use the jury link fill this in themselves; it updates when you reopen the tab. To correct or enter a score, type a whole number from ${SCORE_MIN} to the max (it saves when you leave the cell); clear a cell to remove its score.`}
+              : `Judges who use the jury link fill this in themselves; it refreshes every few seconds. To correct or enter a score, type a whole number from ${SCORE_MIN} to the max (it saves when you leave the cell); clear a cell to remove its score.`}
           </p>
         </div>
         <label className="jury-judge-pick">
