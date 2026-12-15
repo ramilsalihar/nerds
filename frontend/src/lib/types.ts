@@ -112,6 +112,8 @@ export interface DemoDay {
   maxLikesPerViewer: number
   createdAt: string
   updatedAt: string
+  /** Who is pitching right now; null before the first pitch and after the last. */
+  currentPresenterId: string | null
   presenters: DemoDayPresenter[]
   // Admin-only fields.
   joinCode?: string

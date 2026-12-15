@@ -4,7 +4,7 @@ import { Button, Card, FormSkeleton, ImageUploadField, List, ListRow, ListSkelet
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { relativeTime } from '../lib/format'
-import { formatDemoDayDate, isBackward, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
+import { formatDemoDayDate, isBackward, stageOf, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerRow, Project, Student } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
 import { JuryTab, ScoresTab } from './DemoDayJury'
@@ -132,8 +132,66 @@ function StatusCard({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
           New code
         </Button>
       </div>
+      <StageControl demoDay={demoDay} busy={busy} onSet={(presenterId) => run(() => api<DemoDay>(`/demo-days/${demoDay.id}/current-presenter`, { method: 'PUT', token, body: { presenterId } }))} />
       {error && <p className="demo-admin__error">{error}</p>}
     </Card>
+  )
+}
+
+// Who is pitching now. Drives the highlight on the board, the like page and the score grid.
+function StageControl({ demoDay, busy, onSet }: { demoDay: DemoDay; busy: boolean; onSet: (presenterId: string | null) => void }) {
+  const { presenters } = demoDay
+  if (presenters.length === 0 || demoDay.status === 'results_published') return null
+
+  const { now, next } = stageOf(demoDay)
+  const index = now ? presenters.indexOf(now) : -1
+  const prev = index > 0 ? presenters[index - 1] : null
+  const upcoming = now ? next : presenters[0]
+
+  return (
+    <div className="stage-control">
+      <div className="stage-control__status">
+        <p className="demo-admin__label">On stage</p>
+        <p className="stage-control__now" aria-live="polite">
+          {now ? (
+            <>
+              <span className="stage-control__pos">#{now.position}</span> {now.project.title}
+            </>
+          ) : (
+            <span className="stage-control__idle">Nobody yet</span>
+          )}
+        </p>
+        <p className="demo-admin__muted">{upcoming ? `Up next: #${upcoming.position} ${upcoming.project.title}` : 'That was the last presenter.'}</p>
+      </div>
+      <div className="stage-control__actions">
+        <Button variant="plain" size="small" disabled={busy || !prev} onClick={() => prev && onSet(prev.id)}>
+          ← Prev
+        </Button>
+        {upcoming ? (
+          <Button variant="filled" size="small" disabled={busy} onClick={() => onSet(upcoming.id)}>
+            {now ? 'Next →' : 'Start with #1'}
+          </Button>
+        ) : (
+          <Button variant="filled" size="small" disabled={busy} onClick={() => onSet(null)}>
+            Finish pitches
+          </Button>
+        )}
+        <select
+          className="demo-admin__select stage-control__jump"
+          aria-label="Jump to presenter"
+          value={now?.id ?? ''}
+          disabled={busy}
+          onChange={(e) => onSet(e.target.value || null)}
+        >
+          <option value="">Nobody on stage</option>
+          {presenters.map((p) => (
+            <option key={p.id} value={p.id}>
+              #{p.position} {p.project.title}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
   )
 }
 

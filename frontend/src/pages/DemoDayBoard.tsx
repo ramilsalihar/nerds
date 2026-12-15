@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { Button, PresenterCard, Skeleton, SkeletonGroup } from '../components'
+import { Button, PresenterCard, PresenterPhoto, Skeleton, SkeletonGroup } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatDemoDayDate, likePageUrl } from '../lib/demoDay'
-import type { DemoDay } from '../lib/types'
+import { formatDemoDayDate, likePageUrl, stageOf } from '../lib/demoDay'
+import type { DemoDay, DemoDayPresenter } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
 import './DemoDayBoard.css'
+
+const POLL_MS = 5000
 
 // Public presenter board. Also the projector view: full screen, and for admins
 // a QR code viewers scan to join.
@@ -26,10 +28,25 @@ export function DemoDayBoard() {
   const isFullscreen = useFullscreen()
   const isAdmin = user?.role === 'admin'
 
+  // Poll so a projector follows status and who's on stage without a reload.
   useEffect(() => {
-    api<DemoDay>(path, { token })
-      .then((d) => setLoaded({ path, demoDay: d }))
-      .catch((err: Error) => setLoaded({ path, error: err.message }))
+    let cancelled = false
+    const load = () =>
+      api<DemoDay>(path, { token })
+        .then((d) => !cancelled && setLoaded({ path, demoDay: d }))
+        .catch((err: Error) => {
+          if (cancelled) return
+          // A blip while polling shouldn't blank a board that's already up.
+          setLoaded((prev) => (prev?.path === path && prev.demoDay ? prev : { path, error: err.message }))
+        })
+    load()
+    const timer = window.setInterval(() => {
+      if (!document.hidden) load()
+    }, POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
   }, [path, token])
 
   const toggleFullscreen = useCallback(() => {
@@ -50,6 +67,7 @@ export function DemoDayBoard() {
   if (!demoDay) return <BoardSkeleton />
 
   const joinUrl = demoDay.joinCode ? likePageUrl(demoDay.id, demoDay.joinCode) : null
+  const stage = demoDay.status === 'results_published' ? { now: null, next: null } : stageOf(demoDay)
   const showQrPanel = demoDay.status === 'voting_open' && isAdmin && joinUrl
 
   return (
@@ -86,13 +104,15 @@ export function DemoDayBoard() {
 
       <StatusBanner demoDay={demoDay} isAdmin={isAdmin} joinUrl={joinUrl} />
 
+      {stage.now && <NowPresenting presenter={stage.now} next={stage.next} />}
+
       {demoDay.presenters.length === 0 ? (
         <p className="demo-board__subtitle">The lineup will be announced soon.</p>
       ) : (
         <ol className="demo-board__grid">
           {demoDay.presenters.map((p) => (
             <li key={p.id}>
-              <PresenterCard presenter={p} />
+              <PresenterCard presenter={p} stage={p.id === stage.now?.id ? 'now' : p.id === stage.next?.id ? 'next' : undefined} />
             </li>
           ))}
         </ol>
@@ -100,6 +120,33 @@ export function DemoDayBoard() {
 
       {showQr && joinUrl && <QrOverlay url={joinUrl} code={demoDay.joinCode!} onClose={() => setShowQr(false)} />}
     </div>
+  )
+}
+
+function NowPresenting({ presenter, next }: { presenter: DemoDayPresenter; next: DemoDayPresenter | null }) {
+  return (
+    <section className="now-presenting" aria-live="polite" aria-label="Now presenting">
+      <div className="now-presenting__photo">
+        <PresenterPhoto presenter={presenter} size="fill" />
+      </div>
+      <div className="now-presenting__body">
+        <p className="now-presenting__eyebrow">
+          <span className="now-presenting__dot" aria-hidden="true" />
+          Now presenting · #{presenter.position}
+        </p>
+        <h2 className="now-presenting__title">{presenter.project.title}</h2>
+        <p className="now-presenting__students">{presenter.students.map((s) => s.name).join(', ')}</p>
+        {presenter.pitchNote && <p className="now-presenting__pitch">{presenter.pitchNote}</p>}
+      </div>
+      {next && (
+        <div className="now-presenting__next">
+          <span className="now-presenting__next-label">Up next</span>
+          <span className="now-presenting__next-title">
+            #{next.position} {next.project.title}
+          </span>
+        </div>
+      )}
+    </section>
   )
 }
 

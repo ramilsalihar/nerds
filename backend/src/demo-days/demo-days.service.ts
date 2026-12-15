@@ -146,7 +146,22 @@ export class DemoDaysService {
       throw new BadRequestException(`Can't move a demo day from ${demoDay.status} to ${status}`);
     }
     // Moving into or out of results_published will write/delete awards (Phase 6).
-    await this.prisma.demoDay.update({ where: { id }, data: { status } });
+    // Pitches are over once results are out, so nobody stays "on stage".
+    await this.prisma.demoDay.update({
+      where: { id },
+      data: { status, ...(status === DemoDayStatus.results_published ? { currentPresenterId: null } : {}) },
+    });
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  /** Marks who is pitching now; null clears it (before the first pitch or after the last). */
+  async setCurrentPresenter(id: string, presenterId: string | null) {
+    const demoDay = await this.assertExists(id);
+    if (!isLineupEditable(demoDay.status)) {
+      throw new BadRequestException('Results are published, so nobody is on stage. Move back to "voting closed" first.');
+    }
+    if (presenterId !== null) await this.assertPresenter(id, presenterId);
+    await this.prisma.demoDay.update({ where: { id }, data: { currentPresenterId: presenterId } });
     return this.findOne(id, { role: Role.admin });
   }
 

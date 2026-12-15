@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–4 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry). Phases 5–8 planned. This doc is the plan we implement from, phase by phase.
+Status: **Phases 1–4 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry), plus **On stage** tracking. Phases 5–8 planned. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -240,6 +240,15 @@ Back-relations to add: `Project.demoDayPresenters`, `Project.demoDayAwards`, `Us
 - Optional photo override and pitch note per presenter.
 - Status control with a confirmation step for each transition.
 - Show and regenerate the join code. Open a full-screen QR view for the projector.
+
+### On stage (who is presenting now)
+
+`DemoDay.currentPresenterId` points at the presenter pitching right now (null before the first pitch and after the last). Removing that presenter clears it (`ON DELETE SET NULL`); publishing results clears it too.
+
+- **Admin:** an "On stage" row on the Event status card: current team, "Up next", **← Prev**, **Next →** (or **Start with #1** / **Finish pitches**), and a dropdown to jump to any team if the order changes. `PUT /demo-days/:id/current-presenter { presenterId | null }`, admin only, refused once results are published.
+- **Board:** a "Now presenting" spotlight above the grid (photo, title, students, pitch note, up next). The card on stage gets a ring and an "On stage" tag; the next card gets "Up next". The board polls every 5 s (paused while the tab is hidden), so a projector follows along without a reload.
+- **Like page:** the team on stage is pinned to the top with an "On stage now" label, so liking them mid-pitch is one tap. It refreshes on its existing 10 s poll.
+- **Scores tab:** the team on stage is highlighted and scrolled into view.
 
 ## 6. Feature 2 — Viewer's Choice (guest likes)
 

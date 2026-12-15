@@ -3,11 +3,14 @@ import type { DemoDayPresenter } from '../lib/types'
 import { PresenterPhoto } from './PresenterPhoto'
 import './PresenterCard.css'
 
-export function PresenterCard({ presenter }: { presenter: DemoDayPresenter }) {
+const STAGE_LABEL = { now: 'On stage', next: 'Up next' } as const
+
+export function PresenterCard({ presenter, stage }: { presenter: DemoDayPresenter; stage?: 'now' | 'next' }) {
   return (
-    <article className="presenter-card">
+    <article className={`presenter-card${stage ? ` presenter-card--${stage}` : ''}`} aria-current={stage === 'now' ? 'step' : undefined}>
       <div className="presenter-card__photo">
         <PresenterPhoto presenter={presenter} size="fill" />
+        {stage && <span className={`presenter-card__stage presenter-card__stage--${stage}`}>{STAGE_LABEL[stage]}</span>}
         <span className="presenter-card__position" aria-label={`Presenting ${ordinal(presenter.position)}`}>
           {presenter.position}
         </span>

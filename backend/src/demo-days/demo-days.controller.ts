@@ -18,6 +18,7 @@ import {
   ReplaceCriteriaDto,
   UpsertScoreDto,
   ReorderPresentersDto,
+  SetCurrentPresenterDto,
   SetDemoDayStatusDto,
   UpdateDemoDayDto,
   UpdatePresenterDto,
@@ -69,6 +70,13 @@ export class DemoDaysController {
   @Patch(':id/status')
   setStatus(@Param('id') id: string, @Body() dto: SetDemoDayStatusDto) {
     return this.demoDays.setStatus(id, dto.status);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Put(':id/current-presenter')
+  setCurrentPresenter(@Param('id') id: string, @Body() dto: SetCurrentPresenterDto) {
+    return this.demoDays.setCurrentPresenter(id, dto.presenterId);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

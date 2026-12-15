@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button, Card, ListSkeleton, PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -362,6 +362,13 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
 export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
   const { sheet, setSheet, error } = useJurySheet(demoDay.id)
   const [judgeId, setJudgeId] = useState('')
+  const onStageRow = useRef<HTMLTableRowElement>(null)
+  const sheetReady = sheet !== null
+
+  // Bring the team on stage into view when it changes, so scores go into the right row.
+  useEffect(() => {
+    onStageRow.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [demoDay.currentPresenterId, sheetReady])
 
   const values = useMemo(() => {
     const m = new Map<string, number>()
@@ -448,8 +455,13 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
             {demoDay.presenters.map((p) => {
               const total = judgeTotal(sheet, values, p.id, activeJudge.id)
               return (
-                <tr key={p.id}>
+                <tr
+                  key={p.id}
+                  ref={p.id === demoDay.currentPresenterId ? onStageRow : undefined}
+                  className={p.id === demoDay.currentPresenterId ? 'jury-table__row--now' : undefined}
+                >
                   <th scope="row" className="jury-table__presenter">
+                    {p.id === demoDay.currentPresenterId && <span className="stage-chip">On stage</span>}
                     <div className="jury-table__who">
                       <PresenterPhoto presenter={p} size={32} />
                       <span>

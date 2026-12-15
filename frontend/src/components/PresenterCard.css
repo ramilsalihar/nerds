@@ -107,3 +107,35 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+
+/* Who's on stage (set by the admin). */
+.presenter-card--now {
+  box-shadow: 0 0 0 3px var(--brand-primary), var(--shadow-md);
+}
+
+.presenter-card--next {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 35%, transparent), var(--shadow-sm);
+}
+
+.presenter-card__stage {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-md);
+}
+
+.presenter-card__stage--now {
+  background: var(--brand-primary);
+  color: #fff;
+}
+
+.presenter-card__stage--next {
+  background: var(--bg-grouped-secondary);
+  color: var(--brand-primary);
+}

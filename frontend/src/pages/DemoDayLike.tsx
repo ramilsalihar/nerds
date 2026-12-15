@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { Button, PresenterPhoto, TextField } from '../components'
 import { ApiError, api } from '../lib/api'
 import { clearViewerToken, getViewerToken, setViewerToken, viewerHeaders } from '../lib/viewer'
+import { stageOf } from '../lib/demoDay'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerMe } from '../lib/types'
 import './DemoDayLike.css'
 
@@ -201,6 +202,10 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
     }
   }
 
+  // The team on stage goes first, so liking them mid-pitch is one tap.
+  const onStage = demoDay.status === 'results_published' ? null : stageOf(demoDay).now
+  const ordered = onStage ? [onStage, ...demoDay.presenters.filter((p) => p.id !== onStage.id)] : demoDay.presenters
+
   return (
     <div className="dd-like__voting">
       <header className="dd-like__header">
@@ -223,14 +228,26 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
       )}
 
       <ol className="dd-like__list">
-        {demoDay.presenters.map((p) => {
+        {ordered.map((p) => {
           const isLiked = liked.has(p.id)
           const blocked = !open || (!isLiked && left === 0)
+          const isOnStage = p.id === onStage?.id
           return (
-            <li key={p.id} className={`dd-like__item ${isLiked ? 'dd-like__item--liked' : ''}`}>
+            <li
+              key={p.id}
+              className={`dd-like__item ${isLiked ? 'dd-like__item--liked' : ''} ${isOnStage ? 'dd-like__item--now' : ''}`}
+              aria-current={isOnStage ? 'step' : undefined}
+            >
               <PresenterPhoto presenter={p} size={64} />
               <div className="dd-like__info">
-                <span className="dd-like__position">#{p.position}</span>
+                {isOnStage ? (
+                  <span className="dd-like__now">
+                    <span className="dd-like__now-dot" aria-hidden="true" />
+                    On stage now · #{p.position}
+                  </span>
+                ) : (
+                  <span className="dd-like__position">#{p.position}</span>
+                )}
                 <span className="dd-like__project">{p.project.title}</span>
                 <span className="dd-like__students">{p.students.map((s) => s.name).join(', ')}</span>
               </div>
