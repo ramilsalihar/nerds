@@ -1,0 +1,56 @@
+import type { DemoDayStatus } from './types'
+
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+
+export function formatDemoDayDate(iso: string): string {
+  return dateFormat.format(new Date(iso))
+}
+
+// <input type="datetime-local"> wants local time without a zone: "2026-12-20T15:00".
+export function toDateTimeLocal(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+const STATUS_ORDER: DemoDayStatus[] = ['draft', 'published', 'voting_open', 'voting_closed', 'results_published']
+
+// Button text and confirmation copy for a status move the API allows.
+const FORWARD: Record<DemoDayStatus, { action: string; confirm: string }> = {
+  draft: { action: 'Back to draft', confirm: 'Hide this demo day from the public again?' },
+  published: { action: 'Publish board', confirm: 'Make the presenter board public? Voting stays closed.' },
+  voting_open: {
+    action: 'Open voting',
+    confirm: 'Open viewer voting? Viewers with the QR code can start liking projects, and the like limit can no longer change.',
+  },
+  voting_closed: { action: 'Close voting', confirm: 'Close viewer voting? Viewers can no longer add or remove likes.' },
+  results_published: {
+    action: 'Publish results',
+    confirm: 'Publish the results? Rankings become public and jury scores lock.',
+  },
+}
+
+const BACKWARD: Partial<Record<DemoDayStatus, { action: string; confirm: string }>> = {
+  draft: FORWARD.draft,
+  published: { action: 'Pause voting', confirm: 'Stop voting and go back to the published board? Likes cast so far are kept.' },
+  voting_open: { action: 'Reopen voting', confirm: 'Reopen viewer voting?' },
+  voting_closed: {
+    action: 'Unpublish results',
+    confirm: 'Hide the results again? Jury scores unlock.',
+  },
+}
+
+export function transitionCopy(from: DemoDayStatus, to: DemoDayStatus) {
+  const backward = STATUS_ORDER.indexOf(to) < STATUS_ORDER.indexOf(from)
+  return (backward ? BACKWARD[to] : undefined) ?? FORWARD[to]
+}
+
+export function isBackward(from: DemoDayStatus, to: DemoDayStatus) {
+  return STATUS_ORDER.indexOf(to) < STATUS_ORDER.indexOf(from)
+}
+
+// Where the QR code sends viewers. The code travels in the link so scanning
+// joins in one step; it's also shown on screen for typing in by hand.
+export function likePageUrl(demoDayId: string, joinCode: string): string {
+  return `${window.location.origin}/demo-day/${demoDayId}/like?code=${encodeURIComponent(joinCode)}`
+}
