@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DemoDayStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { rankJury, rankLikes } from './demo-day.results.js';
+import { DEMO_DAY_AWARD_POINTS } from '../projects/score.js';
+import { awardsFromResults, rankJury, rankLikes } from './demo-day.results.js';
 import { PRESENTER_INCLUDE, isAdmin, toPresenterView, type Viewer } from './presenter-view.js';
 
 @Injectable()
@@ -70,6 +71,22 @@ export class DemoDayResultsService {
       demoDay._count.judges,
       scores,
     ).filter((r) => !r.complete).length;
+  }
+
+  /** The awards publishing would write right now: jury 1st–3rd and Viewer's Choice, ties included. */
+  async awardsFor(id: string) {
+    const demoDay = await this.prisma.demoDay.findUnique({
+      where: { id },
+      include: {
+        presenters: { orderBy: { position: 'asc' }, select: { id: true, projectId: true } },
+        criteria: { select: { id: true, weight: true, maxScore: true } },
+        judges: { select: { id: true } },
+      },
+    });
+    if (!demoDay) throw new NotFoundException('Demo day not found');
+    const { ranked, likes } = await this.compute(demoDay);
+    const projectOf = new Map(demoDay.presenters.map((p) => [p.id, p.projectId]));
+    return awardsFromResults(ranked, likes, projectOf, DEMO_DAY_AWARD_POINTS);
   }
 
   private async compute(demoDay: {

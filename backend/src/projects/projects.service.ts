@@ -6,6 +6,7 @@ import { ProjectType, Role } from '../generated/prisma/enums.js';
 import type { CreateProjectDto } from './dto/create-project.dto.js';
 import type { UpdateProjectDto } from './dto/update-project.dto.js';
 import type { CreateCommentDto } from './dto/create-comment.dto.js';
+import { awardsByProject, scoreOf, withRanking } from './score.js';
 
 interface AuthenticatedUser {
   id: string;
@@ -15,53 +16,12 @@ interface AuthenticatedUser {
 
 const STUDENT_SELECT = { select: { id: true, name: true, avatarUrl: true } };
 
-interface ScoreInput {
-  type: ProjectType;
-  usersCount: number;
-  revenueAmount: unknown;
-  likeCount: number;
-  deployed: boolean;
-}
+type Awards = ReturnType<typeof awardsByProject>;
 
-// Composite leaderboard score — weights are a product decision, tune here.
-// Startups are judged on traction (users + revenue). Outsource projects are
-// client work: the client owns the users, so only what the client paid counts.
-//
-// A startup dollar is far harder to earn than a client invoice, so startup
-// revenue is multiplied before scoring: $1 from a startup counts as
-// STARTUP_REVENUE_MULTIPLIER client dollars. Both types then share the same
-// revenue weight, which keeps one leaderboard comparable across types.
-const STARTUP_REVENUE_MULTIPLIER = 10;
-
-const SCORE_WEIGHTS: Record<ProjectType, {
-  users: number;
-  revenue: number;
-  revenueMultiplier: number;
-  like: number;
-  deployed: number;
-}> = {
-  [ProjectType.startup]: { users: 15, revenue: 25, revenueMultiplier: STARTUP_REVENUE_MULTIPLIER, like: 2, deployed: 15 },
-  [ProjectType.outsource]: { users: 0, revenue: 25, revenueMultiplier: 1, like: 2, deployed: 15 },
-};
-
-function scoreOf(project: ScoreInput): number {
-  const w = SCORE_WEIGHTS[project.type];
-  const revenue = Number(project.revenueAmount) * w.revenueMultiplier;
-  const raw =
-    Math.log10(project.usersCount + 1) * w.users +
-    Math.log10(revenue + 1) * w.revenue +
-    project.likeCount * w.like +
-    (project.deployed ? w.deployed : 0);
-  return Math.round(raw * 10) / 10;
-}
-
-function withRanking<T extends { id: string }>(
-  projects: (T & ScoreInput)[],
-) {
-  const ranked = projects
-    .map((p) => ({ ...p, score: scoreOf(p) }))
-    .sort((a, b) => b.score - a.score);
-  return ranked.map((p, index) => ({ ...p, rank: index + 1 }));
+// Attaches a project's demo-day awards and the bonus they add to its score.
+function withAwards<T extends { id: string }>(project: T, awards: Awards) {
+  const entry = awards.get(project.id);
+  return { ...project, demoDayAwards: entry?.awards ?? [], demoDayBonus: entry?.bonus ?? 0 };
 }
 
 // Fields only an admin may set. Students can report users and revenue, but
@@ -83,10 +43,13 @@ export class ProjectsService {
   ) {}
 
   async findAll() {
-    const projects = await this.prisma.project.findMany({
-      include: { student: STUDENT_SELECT, _count: { select: { comments: true } } },
-    });
-    return withRanking(projects);
+    const [projects, awards] = await Promise.all([
+      this.prisma.project.findMany({
+        include: { student: STUDENT_SELECT, _count: { select: { comments: true } } },
+      }),
+      this.loadAwards(),
+    ]);
+    return withRanking(projects.map((p) => withAwards(p, awards)));
   }
 
   async findOne(id: string) {
@@ -98,10 +61,21 @@ export class ProjectsService {
       },
     });
     if (!project) throw new NotFoundException('Project not found');
-    return { ...project, score: scoreOf(project), rank: await this.rankOf(id) };
+    const awards = await this.loadAwards();
+    const withBonus = withAwards(project, awards);
+    return { ...withBonus, score: scoreOf(withBonus), rank: await this.rankOf(id, awards) };
   }
 
-  private async rankOf(id: string): Promise<number | undefined> {
+  // Demo-day awards for every project; their points join the leaderboard score.
+  private async loadAwards() {
+    const rows = await this.prisma.demoDayAward.findMany({
+      select: { projectId: true, kind: true, points: true, demoDay: { select: { id: true, title: true, date: true } } },
+      orderBy: [{ demoDay: { date: 'desc' } }, { points: 'desc' }],
+    });
+    return awardsByProject(rows);
+  }
+
+  private async rankOf(id: string, awards: Awards): Promise<number | undefined> {
     const all = await this.prisma.project.findMany({
       select: {
         id: true,
@@ -112,12 +86,13 @@ export class ProjectsService {
         deployed: true,
       },
     });
-    return withRanking(all).find((p) => p.id === id)?.rank;
+    return withRanking(all.map((p) => withAwards(p, awards))).find((p) => p.id === id)?.rank;
   }
 
   // Small public payload for link previews (Open Graph tags + share image).
   // Rank needs every project's score, so this ranks the whole set like findAll.
   async findShareSummary(id: string) {
+    const awards = await this.loadAwards();
     const projects = await this.prisma.project.findMany({
       select: {
         id: true,
@@ -133,7 +108,7 @@ export class ProjectsService {
         student: STUDENT_SELECT,
       },
     });
-    const project = withRanking(projects).find((p) => p.id === id);
+    const project = withRanking(projects.map((p) => withAwards(p, awards))).find((p) => p.id === id);
     if (!project) throw new NotFoundException('Project not found');
     return {
       id: project.id,

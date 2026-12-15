@@ -325,3 +325,13 @@
     overflow-wrap: anywhere;
   }
 }
+
+.podium__awards {
+  margin: 4px 0 2px;
+}
+
+/* Badges sit on a dark photo shade here, so keep them solid and readable. */
+.podium__awards .dd-awards__badge {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d1d1f;
+}

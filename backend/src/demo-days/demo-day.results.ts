@@ -126,3 +126,31 @@ export function juryPodium(rows: JuryRow[]): JuryRow[] {
 export function viewersChoiceWinners(rows: LikeRow[]): LikeRow[] {
   return rows.filter((r) => r.rank === 1 && r.likes > 0);
 }
+
+export type AwardKind = 'jury_first' | 'jury_second' | 'jury_third' | 'viewers_choice';
+
+export interface AwardDraft {
+  projectId: string;
+  kind: AwardKind;
+  points: number;
+}
+
+const JURY_KIND: Record<number, AwardKind> = { 1: 'jury_first', 2: 'jury_second', 3: 'jury_third' };
+
+/**
+ * Awards written when results are published: jury places 1–3 and Viewer's
+ * Choice. Ties: every tied project gets the award. Points are copied from
+ * `points` so later changes to the constants don't rewrite past results.
+ */
+export function awardsFromResults(
+  jury: JuryRow[],
+  likes: LikeRow[],
+  projectOf: Map<string, string>,
+  points: Record<AwardKind, number>,
+): AwardDraft[] {
+  const award = (presenterId: string, kind: AwardKind): AwardDraft => ({ projectId: projectOf.get(presenterId)!, kind, points: points[kind] });
+  return [
+    ...juryPodium(jury).map((r) => award(r.presenterId, JURY_KIND[r.rank!])),
+    ...viewersChoiceWinners(likes).map((r) => award(r.presenterId, 'viewers_choice')),
+  ];
+}

@@ -41,6 +41,19 @@ export interface Project {
   comments?: Comment[]
   score: number
   rank?: number
+  /** Demo-day awards; their points are already in `score`. */
+  demoDayAwards?: ProjectDemoDayAward[]
+  demoDayBonus?: number
+}
+
+export type DemoDayAwardKind = 'jury_first' | 'jury_second' | 'jury_third' | 'viewers_choice'
+
+export interface ProjectDemoDayAward {
+  demoDayId: string
+  demoDayTitle: string
+  demoDayDate: string
+  kind: DemoDayAwardKind
+  points: number
 }
 
 export type StudentStatus = 'pending' | 'approved' | 'rejected'
