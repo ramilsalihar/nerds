@@ -43,6 +43,8 @@ model User {
   projects       Project[]
   comments       Comment[]
   likes          Like[]
+
+  demoDayPresentations DemoDayPresenterStudent[]
 }
 
 model StudentProfile {
@@ -54,30 +56,33 @@ model StudentProfile {
 }
 
 model Project {
-  id          String  @id @default(cuid())
+  id          String      @id @default(cuid())
   studentId   String
-  student     User    @relation(fields: [studentId], references: [id])
+  student     User        @relation(fields: [studentId], references: [id])
   title       String
   description String
   repoUrl     String?
   liveUrl     String?
   videoUrl    String?
-  imageUrls   String[] @default([])
+  imageUrls   String[]    @default([])
   type        ProjectType @default(startup)
-  deployed    Boolean @default(false)
+  deployed    Boolean     @default(false)
 
-  usersCount         Int     @default(0)
-  revenueAmount      Decimal @default(0) @db.Decimal(12, 2)
+  usersCount          Int     @default(0)
+  revenueAmount       Decimal @default(0) @db.Decimal(12, 2)
   // Unused since ratings left the score; kept so existing values aren't lost. Safe to drop in a later migration.
-  uiUxRating         Float   @default(0)
-  functionalityRating Float  @default(0)
-  likeCount          Int     @default(0)
+  uiUxRating          Float   @default(0)
+  functionalityRating Float   @default(0)
+  likeCount           Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   likes    Like[]
   comments Comment[]
+
+  demoDayPresenters DemoDayPresenter[]
+  demoDayAwards     DemoDayAward[]
 }
 
 // A like belongs to a signed-in user, one per project. viewerToken is only set on
@@ -104,4 +109,157 @@ model Comment {
   authorName String
   body       String
   createdAt  DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Demo Day — see commands/demo-day.md
+// ---------------------------------------------------------------------------
+
+enum DemoDayStatus {
+  draft
+  published
+  voting_open
+  voting_closed
+  results_published
+}
+
+enum DemoDayAwardKind {
+  jury_first
+  jury_second
+  jury_third
+  viewers_choice
+}
+
+model DemoDay {
+  id                String        @id @default(cuid())
+  title             String
+  date              DateTime
+  location          String?
+  description       String?
+  status            DemoDayStatus @default(draft)
+  // Printed in the QR link so only people in the room can join as viewers.
+  joinCode          String        @unique
+  maxLikesPerViewer Int           @default(3)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  presenters DemoDayPresenter[]
+  viewers    DemoDayViewer[]
+  criteria   DemoDayCriterion[]
+  judges     DemoDayJudge[]
+  awards     DemoDayAward[]
+}
+
+// One slot on the board. A project presents at most once per demo day.
+model DemoDayPresenter {
+  id        String  @id @default(cuid())
+  demoDayId String
+  demoDay   DemoDay @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  position  Int // running order, 1-based
+  photoUrl  String? // overrides the project owner's avatar on the board
+  pitchNote String? // one-line tagline shown on the board
+
+  students DemoDayPresenterStudent[]
+  likes    DemoDayLike[]
+  scores   DemoDayScore[]
+
+  @@unique([demoDayId, projectId])
+  @@unique([demoDayId, position])
+}
+
+// Students on stage for a slot. Usually the project owner; teams can add more.
+model DemoDayPresenterStudent {
+  presenterId String
+  presenter   DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([presenterId, studentId])
+}
+
+// A guest in the audience. No account: they type a name and get a token that
+// their browser keeps. Only the hash is stored.
+model DemoDayViewer {
+  id        String   @id @default(cuid())
+  demoDayId String
+  demoDay   DemoDay  @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  name      String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+
+  likes DemoDayLike[]
+}
+
+// A viewer's like on a presenter. Separate from the regular project Like table.
+model DemoDayLike {
+  id          String           @id @default(cuid())
+  viewerId    String
+  viewer      DemoDayViewer    @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  presenterId String
+  presenter   DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime         @default(now())
+
+  @@unique([viewerId, presenterId])
+}
+
+// What the jury judges. Weights of one demo day sum to 100.
+model DemoDayCriterion {
+  id          String  @id @default(cuid())
+  demoDayId   String
+  demoDay     DemoDay @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  weight      Int
+  maxScore    Int     @default(10)
+  position    Int
+
+  scores DemoDayScore[]
+
+  @@unique([demoDayId, name])
+}
+
+// A jury member. No account; admins enter scores on their behalf.
+model DemoDayJudge {
+  id        String  @id @default(cuid())
+  demoDayId String
+  demoDay   DemoDay @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  name      String
+
+  scores DemoDayScore[]
+
+  @@unique([demoDayId, name])
+}
+
+// One judge's score for one presenter on one criterion.
+model DemoDayScore {
+  id          String           @id @default(cuid())
+  presenterId String
+  presenter   DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
+  judgeId     String
+  judge       DemoDayJudge     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  criterionId String
+  criterion   DemoDayCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  value       Decimal          @db.Decimal(5, 2)
+  note        String?
+  enteredById String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([presenterId, judgeId, criterionId])
+}
+
+// Written when results are published; the main leaderboard reads these.
+model DemoDayAward {
+  id        String           @id @default(cuid())
+  demoDayId String
+  demoDay   DemoDay          @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      DemoDayAwardKind
+  points    Int
+  createdAt DateTime         @default(now())
+
+  @@unique([demoDayId, kind, projectId])
 }

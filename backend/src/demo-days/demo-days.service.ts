@@ -1,0 +1,288 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
+import { DemoDayStatus, Role } from '../generated/prisma/enums.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  DEFAULT_CRITERIA,
+  allowedTransitions,
+  canTransition,
+  generateJoinCode,
+  isLikeCapEditable,
+  isLineupEditable,
+  isPermutationOf,
+  isPubliclyVisible,
+} from './demo-day.rules.js';
+import type {
+  AddPresenterDto,
+  CreateDemoDayDto,
+  ReorderPresentersDto,
+  UpdateDemoDayDto,
+  UpdatePresenterDto,
+} from './dto/demo-day.dto.js';
+
+const PERSON_SELECT = { select: { id: true, name: true, avatarUrl: true } } as const;
+
+const PRESENTER_INCLUDE = {
+  project: {
+    select: { id: true, title: true, description: true, imageUrls: true, type: true, student: PERSON_SELECT },
+  },
+  students: { select: { student: PERSON_SELECT } },
+} as const;
+
+type PresenterRow = Prisma.DemoDayPresenterGetPayload<{ include: typeof PRESENTER_INCLUDE }>;
+
+// Flattens the join table and resolves which photo the board should show.
+function toPresenterView(p: PresenterRow) {
+  const students = p.students.map((s) => s.student);
+  const owner = p.project.student;
+  return {
+    id: p.id,
+    position: p.position,
+    pitchNote: p.pitchNote,
+    photoUrlOverride: p.photoUrl,
+    photoUrl: p.photoUrl ?? students[0]?.avatarUrl ?? owner.avatarUrl ?? null,
+    project: { id: p.project.id, title: p.project.title, description: p.project.description, imageUrls: p.project.imageUrls, type: p.project.type },
+    students,
+  };
+}
+
+export interface Viewer {
+  role: Role;
+}
+
+const isAdmin = (viewer?: Viewer) => viewer?.role === Role.admin;
+
+@Injectable()
+export class DemoDaysService {
+  constructor(private prisma: PrismaService) {}
+
+  findAll(viewer?: Viewer) {
+    return this.prisma.demoDay.findMany({
+      where: isAdmin(viewer) ? {} : { status: { not: DemoDayStatus.draft } },
+      orderBy: { date: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        date: true,
+        location: true,
+        status: true,
+        _count: { select: { presenters: true } },
+      },
+    });
+  }
+
+  async findCurrent(viewer?: Viewer) {
+    const latest = await this.prisma.demoDay.findFirst({
+      where: { status: { not: DemoDayStatus.draft } },
+      orderBy: { date: 'desc' },
+      select: { id: true },
+    });
+    if (!latest) throw new NotFoundException('No demo day yet');
+    return this.findOne(latest.id, viewer);
+  }
+
+  async findOne(id: string, viewer?: Viewer) {
+    const demoDay = await this.prisma.demoDay.findUnique({
+      where: { id },
+      include: {
+        presenters: { orderBy: { position: 'asc' }, include: PRESENTER_INCLUDE },
+        criteria: { orderBy: { position: 'asc' } },
+      },
+    });
+    const admin = isAdmin(viewer);
+    if (!demoDay || (!admin && !isPubliclyVisible(demoDay.status))) {
+      throw new NotFoundException('Demo day not found');
+    }
+
+    const { joinCode, criteria, presenters, ...rest } = demoDay;
+    return {
+      ...rest,
+      presenters: presenters.map(toPresenterView),
+      // The join code gates viewer sign-up, so only admins (who show the QR) get it.
+      ...(admin ? { joinCode, criteria, allowedTransitions: allowedTransitions(demoDay.status) } : {}),
+    };
+  }
+
+  async create(dto: CreateDemoDayDto) {
+    const demoDay = await this.withFreshJoinCode((joinCode) =>
+      this.prisma.demoDay.create({
+        data: {
+          title: dto.title.trim(),
+          date: new Date(dto.date),
+          location: dto.location?.trim() || null,
+          description: dto.description?.trim() || null,
+          joinCode,
+          criteria: {
+            create: DEFAULT_CRITERIA.map((c, i) => ({ ...c, position: i + 1 })),
+          },
+        },
+        select: { id: true },
+      }),
+    );
+    return this.findOne(demoDay.id, { role: Role.admin });
+  }
+
+  async update(id: string, dto: UpdateDemoDayDto) {
+    const demoDay = await this.assertExists(id);
+    if (dto.maxLikesPerViewer !== undefined && dto.maxLikesPerViewer !== demoDay.maxLikesPerViewer && !isLikeCapEditable(demoDay.status)) {
+      throw new BadRequestException('The like limit can only change before voting opens');
+    }
+    await this.prisma.demoDay.update({
+      where: { id },
+      data: {
+        title: dto.title?.trim(),
+        date: dto.date ? new Date(dto.date) : undefined,
+        location: dto.location === undefined ? undefined : dto.location.trim() || null,
+        description: dto.description === undefined ? undefined : dto.description.trim() || null,
+        maxLikesPerViewer: dto.maxLikesPerViewer,
+      },
+    });
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async setStatus(id: string, status: DemoDayStatus) {
+    const demoDay = await this.assertExists(id);
+    if (!canTransition(demoDay.status, status)) {
+      throw new BadRequestException(`Can't move a demo day from ${demoDay.status} to ${status}`);
+    }
+    // Moving into or out of results_published will write/delete awards (Phase 6).
+    await this.prisma.demoDay.update({ where: { id }, data: { status } });
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async regenerateJoinCode(id: string) {
+    await this.assertExists(id);
+    await this.withFreshJoinCode((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async remove(id: string) {
+    const demoDay = await this.assertExists(id);
+    if (demoDay.status !== DemoDayStatus.draft) {
+      throw new BadRequestException('Only draft demo days can be deleted. Move it back to draft first.');
+    }
+    await this.prisma.demoDay.delete({ where: { id } });
+    return { deleted: true };
+  }
+
+  async addPresenter(id: string, dto: AddPresenterDto) {
+    await this.assertLineupEditable(id);
+    const project = await this.prisma.project.findUnique({ where: { id: dto.projectId }, select: { id: true, studentId: true } });
+    if (!project) throw new NotFoundException('Project not found');
+
+    const last = await this.prisma.demoDayPresenter.findFirst({
+      where: { demoDayId: id },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+
+    try {
+      await this.prisma.demoDayPresenter.create({
+        data: {
+          demoDayId: id,
+          projectId: project.id,
+          position: (last?.position ?? 0) + 1,
+          students: { create: [{ studentId: project.studentId }] },
+        },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('This project is already on the lineup');
+      }
+      throw err;
+    }
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async updatePresenter(id: string, presenterId: string, dto: UpdatePresenterDto) {
+    await this.assertLineupEditable(id);
+    await this.assertPresenter(id, presenterId);
+
+    if (dto.studentIds) {
+      const ids = [...new Set(dto.studentIds)];
+      const found = await this.prisma.user.count({ where: { id: { in: ids }, role: Role.student } });
+      if (found !== ids.length) throw new BadRequestException('Every presenter must be an existing student');
+      await this.prisma.$transaction([
+        this.prisma.demoDayPresenterStudent.deleteMany({ where: { presenterId } }),
+        this.prisma.demoDayPresenterStudent.createMany({ data: ids.map((studentId) => ({ presenterId, studentId })) }),
+      ]);
+    }
+
+    await this.prisma.demoDayPresenter.update({
+      where: { id: presenterId },
+      data: {
+        photoUrl: dto.photoUrl === undefined ? undefined : dto.photoUrl || null,
+        pitchNote: dto.pitchNote === undefined ? undefined : dto.pitchNote.trim() || null,
+      },
+    });
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async reorderPresenters(id: string, dto: ReorderPresentersDto) {
+    await this.assertLineupEditable(id);
+    const existing = await this.prisma.demoDayPresenter.findMany({ where: { demoDayId: id }, select: { id: true } });
+    if (!isPermutationOf(dto.presenterIds, existing.map((p) => p.id))) {
+      throw new BadRequestException('Send every presenter of this demo day exactly once');
+    }
+    await this.writePositions(dto.presenterIds);
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  async removePresenter(id: string, presenterId: string) {
+    await this.assertLineupEditable(id);
+    await this.assertPresenter(id, presenterId);
+    await this.prisma.demoDayPresenter.delete({ where: { id: presenterId } });
+
+    // Close the gap so positions stay 1..n.
+    const rest = await this.prisma.demoDayPresenter.findMany({
+      where: { demoDayId: id },
+      orderBy: { position: 'asc' },
+      select: { id: true },
+    });
+    await this.writePositions(rest.map((p) => p.id));
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  // (demoDayId, position) is unique, so moving rows in place would collide.
+  // Park everyone on negative positions first, then write the final order.
+  private async writePositions(orderedIds: string[]) {
+    await this.prisma.$transaction([
+      ...orderedIds.map((pid, i) => this.prisma.demoDayPresenter.update({ where: { id: pid }, data: { position: -(i + 1) } })),
+      ...orderedIds.map((pid, i) => this.prisma.demoDayPresenter.update({ where: { id: pid }, data: { position: i + 1 } })),
+    ]);
+  }
+
+  // Join codes are random; retry on the rare unique collision.
+  private async withFreshJoinCode<T>(write: (joinCode: string) => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await write(generateJoinCode());
+      } catch (err) {
+        const collision =
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === 'P2002' &&
+          JSON.stringify(err.meta ?? {}).includes('joinCode');
+        if (!collision || attempt >= 4) throw err;
+      }
+    }
+  }
+
+  private async assertExists(id: string) {
+    const demoDay = await this.prisma.demoDay.findUnique({ where: { id } });
+    if (!demoDay) throw new NotFoundException('Demo day not found');
+    return demoDay;
+  }
+
+  private async assertLineupEditable(id: string) {
+    const demoDay = await this.assertExists(id);
+    if (!isLineupEditable(demoDay.status)) {
+      throw new BadRequestException('Results are published. Move back to "voting closed" to change the lineup.');
+    }
+    return demoDay;
+  }
+
+  private async assertPresenter(demoDayId: string, presenterId: string) {
+    const presenter = await this.prisma.demoDayPresenter.findUnique({ where: { id: presenterId }, select: { demoDayId: true } });
+    if (!presenter || presenter.demoDayId !== demoDayId) throw new NotFoundException('Presenter not found');
+  }
+}

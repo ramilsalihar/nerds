@@ -1,0 +1,153 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard.js';
+import { RolesGuard } from '../common/guards/roles.guard.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { Role } from '../generated/prisma/enums.js';
+import { RateLimit, RateLimitGuard } from '../common/guards/rate-limit.guard.js';
+import { DemoDaysService, type Viewer } from './demo-days.service.js';
+import { DemoDayViewersService } from './demo-day-viewers.service.js';
+import { CurrentViewer, ViewerTokenGuard, type DemoDayViewerContext } from './viewer-token.js';
+import {
+  AddPresenterDto,
+  CreateDemoDayDto,
+  JoinDemoDayDto,
+  ReorderPresentersDto,
+  SetDemoDayStatusDto,
+  UpdateDemoDayDto,
+  UpdatePresenterDto,
+} from './dto/demo-day.dto.js';
+
+@Controller('demo-days')
+export class DemoDaysController {
+  constructor(
+    private demoDays: DemoDaysService,
+    private viewers: DemoDayViewersService,
+  ) {}
+
+  // Public. Admins also see drafts.
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get()
+  findAll(@CurrentUser() user?: Viewer) {
+    return this.demoDays.findAll(user);
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get('current')
+  findCurrent(@CurrentUser() user?: Viewer) {
+    return this.demoDays.findCurrent(user);
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get(':id')
+  findOne(@Param('id') id: string, @CurrentUser() user?: Viewer) {
+    return this.demoDays.findOne(id, user);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post()
+  create(@Body() dto: CreateDemoDayDto) {
+    return this.demoDays.create(dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateDemoDayDto) {
+    return this.demoDays.update(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Patch(':id/status')
+  setStatus(@Param('id') id: string, @Body() dto: SetDemoDayStatusDto) {
+    return this.demoDays.setStatus(id, dto.status);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post(':id/join-code')
+  regenerateJoinCode(@Param('id') id: string) {
+    return this.demoDays.regenerateJoinCode(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.demoDays.remove(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post(':id/presenters')
+  addPresenter(@Param('id') id: string, @Body() dto: AddPresenterDto) {
+    return this.demoDays.addPresenter(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Put(':id/presenters/order')
+  reorderPresenters(@Param('id') id: string, @Body() dto: ReorderPresentersDto) {
+    return this.demoDays.reorderPresenters(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Patch(':id/presenters/:presenterId')
+  updatePresenter(@Param('id') id: string, @Param('presenterId') presenterId: string, @Body() dto: UpdatePresenterDto) {
+    return this.demoDays.updatePresenter(id, presenterId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Delete(':id/presenters/:presenterId')
+  removePresenter(@Param('id') id: string, @Param('presenterId') presenterId: string) {
+    return this.demoDays.removePresenter(id, presenterId);
+  }
+
+  // ---- Guest viewers (no account) ------------------------------------------
+
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ key: 'demo-day-join', limit: 60, windowMs: 60_000 })
+  @Post(':id/viewers')
+  join(@Param('id') id: string, @Body() dto: JoinDemoDayDto) {
+    return this.viewers.join(id, dto);
+  }
+
+  @UseGuards(ViewerTokenGuard)
+  @Get(':id/viewers/me')
+  me(@CurrentViewer() viewer: DemoDayViewerContext) {
+    return this.viewers.me(viewer);
+  }
+
+  @UseGuards(RateLimitGuard, ViewerTokenGuard)
+  @RateLimit({ key: 'demo-day-like', limit: 600, windowMs: 60_000 })
+  @Put(':id/presenters/:presenterId/like')
+  like(@CurrentViewer() viewer: DemoDayViewerContext, @Param('presenterId') presenterId: string) {
+    return this.viewers.like(viewer, presenterId);
+  }
+
+  @UseGuards(RateLimitGuard, ViewerTokenGuard)
+  @RateLimit({ key: 'demo-day-like', limit: 600, windowMs: 60_000 })
+  @Delete(':id/presenters/:presenterId/like')
+  unlike(@CurrentViewer() viewer: DemoDayViewerContext, @Param('presenterId') presenterId: string) {
+    return this.viewers.unlike(viewer, presenterId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Get(':id/viewers')
+  listViewers(@Param('id') id: string) {
+    return this.viewers.list(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Delete(':id/viewers/:viewerId')
+  removeViewer(@Param('id') id: string, @Param('viewerId') viewerId: string) {
+    return this.viewers.remove(id, viewerId);
+  }
+}

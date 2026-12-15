@@ -1,11 +1,25 @@
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+// Production sets VITE_API_URL. Locally, call the API on the same host the page
+// was opened from, so a phone on the same Wi-Fi (http://192.168.x.x:5173) reaches
+// the laptop's API instead of its own "localhost".
+const API_URL = import.meta.env.VITE_API_URL ?? `${window.location.protocol}//${window.location.hostname}:3000`
 
 export const UNAUTHORIZED_EVENT = 'auth:unauthorized'
 
+// Error with the HTTP status, for callers that react to specific codes.
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 interface ApiOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   token?: string | null
+  headers?: Record<string, string>
 }
 
 // Public GETs kicked off at boot (see lib/preload.ts) so pages don't wait on a second round-trip.
@@ -26,7 +40,7 @@ export function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
   if (method !== 'GET') {
     prefetched.clear()
-  } else if (!options.token) {
+  } else if (!options.token && !options.headers) {
     const hit = prefetched.get(path)
     if (hit && Date.now() - hit.at < PREFETCH_TTL_MS) return hit.promise as Promise<T>
     prefetched.delete(path)
@@ -34,12 +48,13 @@ export function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   return request<T>(path, options)
 }
 
-async function request<T>(path: string, { method = 'GET', body, token }: ApiOptions): Promise<T> {
+async function request<T>(path: string, { method = 'GET', body, token, headers }: ApiOptions): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
@@ -53,7 +68,7 @@ async function request<T>(path: string, { method = 'GET', body, token }: ApiOpti
 
   if (!res.ok) {
     const message = Array.isArray(data?.message) ? data.message.join(', ') : (data?.message ?? res.statusText)
-    throw new Error(message)
+    throw new ApiError(message, res.status)
   }
 
   return data as T

@@ -11,9 +11,23 @@ import { Settings } from './pages/Settings'
 import { Students } from './pages/Students'
 import { StudentProfile } from './pages/StudentProfile'
 import { NotFound } from './pages/NotFound'
+import { DemoDaysAdmin } from './pages/DemoDaysAdmin'
+import { DemoDayBoard } from './pages/DemoDayBoard'
+import { DemoDayLike } from './pages/DemoDayLike'
+import { DemoDayEditor } from './pages/DemoDayEditor'
 import './App.css'
 
 export default function App() {
+  return (
+    <Routes>
+      {/* Viewers land here from the QR code on their phones: no sidebar or top bar. */}
+      <Route path="/demo-day/:id/like" element={<DemoDayLike />} />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
+  )
+}
+
+function AppShell() {
   const location = useLocation()
   const [search, setSearch] = useState('')
   const isDashboard = location.pathname === '/'
@@ -31,6 +45,8 @@ export default function App() {
             {/* Share links; api/share.ts adds preview meta tags for this path. */}
             <Route path="/p/:id" element={<ProjectDetail />} />
             <Route path="/students/:id" element={<StudentProfile />} />
+            <Route path="/demo-day" element={<DemoDayBoard />} />
+            <Route path="/demo-day/:id" element={<DemoDayBoard />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route
@@ -62,6 +78,22 @@ export default function App() {
               element={
                 <ProtectedRoute roles={['admin']}>
                   <Settings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/demo-days"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <DemoDaysAdmin />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/demo-days/:id"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <DemoDayEditor />
                 </ProtectedRoute>
               }
             />

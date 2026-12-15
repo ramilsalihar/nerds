@@ -58,3 +58,78 @@ export interface Student {
   createdAt: string
   studentProfile?: { skills: string[]; portfolioLinks: string[] } | null
 }
+
+// ---------------------------------------------------------------------------
+// Demo Day
+// ---------------------------------------------------------------------------
+
+export type DemoDayStatus = 'draft' | 'published' | 'voting_open' | 'voting_closed' | 'results_published'
+
+export const DEMO_DAY_STATUS_LABEL: Record<DemoDayStatus, string> = {
+  draft: 'Draft',
+  published: 'Published',
+  voting_open: 'Voting open',
+  voting_closed: 'Voting closed',
+  results_published: 'Results published',
+}
+
+export interface DemoDaySummary {
+  id: string
+  title: string
+  date: string
+  location: string | null
+  status: DemoDayStatus
+  _count: { presenters: number }
+}
+
+export interface DemoDayPresenter {
+  id: string
+  position: number
+  pitchNote: string | null
+  // The photo the board shows: override, else the first presenting student's avatar.
+  photoUrl: string | null
+  photoUrlOverride: string | null
+  project: { id: string; title: string; description: string; imageUrls: string[]; type: ProjectType }
+  students: StudentSummary[]
+}
+
+export interface DemoDayCriterion {
+  id: string
+  name: string
+  description: string | null
+  weight: number
+  maxScore: number
+  position: number
+}
+
+export interface DemoDay {
+  id: string
+  title: string
+  date: string
+  location: string | null
+  description: string | null
+  status: DemoDayStatus
+  maxLikesPerViewer: number
+  createdAt: string
+  updatedAt: string
+  presenters: DemoDayPresenter[]
+  // Admin-only fields.
+  joinCode?: string
+  criteria?: DemoDayCriterion[]
+  allowedTransitions?: DemoDayStatus[]
+}
+
+export interface DemoDayViewerMe {
+  id: string
+  name: string
+  status: DemoDayStatus
+  maxLikes: number
+  likedPresenterIds: string[]
+}
+
+export interface DemoDayViewerRow {
+  id: string
+  name: string
+  createdAt: string
+  likeCount: number
+}

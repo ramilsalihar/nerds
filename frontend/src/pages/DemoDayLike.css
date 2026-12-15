@@ -1,0 +1,253 @@
+.dd-like {
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: var(--font-sans);
+  color: var(--label-primary);
+}
+
+.dd-like__brand {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--label-secondary);
+}
+
+.dd-like__brand span {
+  color: var(--brand-primary);
+}
+
+.dd-like__center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.dd-like__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dd-like__title--small {
+  font-size: 18px;
+}
+
+.dd-like__muted {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--label-secondary);
+}
+
+.dd-like__error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-red-strong);
+}
+
+.dd-like__notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-blue) 14%, var(--bg-grouped-secondary));
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.dd-like__notice--soft {
+  background: var(--fill-quaternary);
+  color: var(--label-secondary);
+}
+
+/* Join */
+
+.dd-like__join {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8vh;
+}
+
+.dd-like__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+/* Bigger inputs on phones; 16px also stops iOS zooming in on focus. */
+.dd-like__form .ds-field__input {
+  font-size: 17px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.dd-like__submit {
+  width: 100%;
+  min-height: 50px;
+  font-size: 17px;
+}
+
+/* Liking */
+
+.dd-like__voting {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dd-like__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dd-like__hello {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+.dd-like__left {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-pink) 16%, transparent);
+  color: var(--color-pink-strong);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-like__left--none {
+  background: var(--fill-tertiary);
+  color: var(--label-secondary);
+}
+
+.dd-like__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dd-like__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-grouped-secondary);
+  box-shadow: var(--shadow-sm);
+  border: 2px solid transparent;
+  transition: border-color var(--duration-standard) var(--ease-standard);
+}
+
+.dd-like__item--liked {
+  border-color: color-mix(in srgb, var(--color-pink) 60%, transparent);
+}
+
+.dd-like__item .presenter-photo--circle {
+  border-radius: var(--radius-md);
+}
+
+.dd-like__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dd-like__position {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--label-tertiary);
+}
+
+.dd-like__project {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.dd-like__students {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.dd-like__heart {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--fill-quaternary);
+  color: var(--label-secondary);
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background var(--duration-standard) var(--ease-standard),
+    color var(--duration-standard) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dd-like__heart:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.dd-like__heart--on {
+  background: color-mix(in srgb, var(--color-pink) 18%, transparent);
+  color: var(--color-pink-strong);
+  animation: dd-like-pop 320ms var(--ease-standard);
+}
+
+.dd-like__heart:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+/* A liked heart stays bright even while another request is in flight. */
+.dd-like__heart--on:disabled {
+  opacity: 1;
+}
+
+.dd-like__heart:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+@keyframes dd-like-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-like__heart--on {
+    animation: none;
+  }
+}

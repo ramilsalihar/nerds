@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
+import { Button, PresenterCard, Skeleton, SkeletonGroup } from '../components'
+import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { formatDemoDayDate, likePageUrl } from '../lib/demoDay'
+import type { DemoDay } from '../lib/types'
+import { StatusBadge } from './DemoDaysAdmin'
+import './DemoDayBoard.css'
+
+// Public presenter board. Also the projector view: full screen, and for admins
+// a QR code viewers scan to join.
+export function DemoDayBoard() {
+  const { id } = useParams<{ id?: string }>()
+  const { token, user } = useAuth()
+  const path = id ? `/demo-days/${id}` : '/demo-days/current'
+  // Tagged with the path it was loaded for, so navigating to another demo day
+  // shows the skeleton instead of the previous board.
+  const [loaded, setLoaded] = useState<{ path: string; demoDay?: DemoDay; error?: string } | null>(null)
+  const current = loaded?.path === path ? loaded : null
+  const demoDay = current?.demoDay ?? null
+  const error = current?.error ?? null
+  const [showQr, setShowQr] = useState(false)
+  const boardRef = useRef<HTMLDivElement>(null)
+  const isFullscreen = useFullscreen()
+  const isAdmin = user?.role === 'admin'
+
+  useEffect(() => {
+    api<DemoDay>(path, { token })
+      .then((d) => setLoaded({ path, demoDay: d }))
+      .catch((err: Error) => setLoaded({ path, error: err.message }))
+  }, [path, token])
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else boardRef.current?.requestFullscreen()
+  }, [])
+
+  if (error) {
+    return (
+      <div className="demo-board demo-board--empty">
+        <h1 className="demo-board__title">{id ? 'Demo day not found' : 'No demo day yet'}</h1>
+        <p className="demo-board__subtitle">{id ? 'It may have been removed or not published yet.' : 'Check back soon — the lineup will appear here.'}</p>
+        <Link to="/">← Back to the leaderboard</Link>
+      </div>
+    )
+  }
+
+  if (!demoDay) return <BoardSkeleton />
+
+  const joinUrl = demoDay.joinCode ? likePageUrl(demoDay.id, demoDay.joinCode) : null
+  const showQrPanel = demoDay.status === 'voting_open' && isAdmin && joinUrl
+
+  return (
+    <div ref={boardRef} className={`demo-board ${isFullscreen ? 'demo-board--fullscreen' : ''}`}>
+      <header className="demo-board__header">
+        <div className="demo-board__heading">
+          <p className="demo-board__eyebrow">Demo Day</p>
+          <h1 className="demo-board__title">{demoDay.title}</h1>
+          <p className="demo-board__subtitle">
+            {[formatDemoDayDate(demoDay.date), demoDay.location, `${demoDay.presenters.length} presenters`].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <div className="demo-board__controls">
+          <StatusBadge status={demoDay.status} />
+          {isAdmin && (
+            <Link to={`/admin/demo-days/${demoDay.id}`} className="demo-board__admin-link">
+              Edit
+            </Link>
+          )}
+          {showQrPanel && (
+            <Button variant="tinted" size="small" onClick={() => setShowQr(true)}>
+              Show QR
+            </Button>
+          )}
+          {document.fullscreenEnabled && (
+            <Button variant="plain" size="small" onClick={toggleFullscreen}>
+              {isFullscreen ? 'Exit full screen' : 'Full screen'}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {demoDay.description && !isFullscreen && <p className="demo-board__description">{demoDay.description}</p>}
+
+      <StatusBanner demoDay={demoDay} isAdmin={isAdmin} joinUrl={joinUrl} />
+
+      {demoDay.presenters.length === 0 ? (
+        <p className="demo-board__subtitle">The lineup will be announced soon.</p>
+      ) : (
+        <ol className="demo-board__grid">
+          {demoDay.presenters.map((p) => (
+            <li key={p.id}>
+              <PresenterCard presenter={p} />
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {showQr && joinUrl && <QrOverlay url={joinUrl} code={demoDay.joinCode!} onClose={() => setShowQr(false)} />}
+    </div>
+  )
+}
+
+function StatusBanner({ demoDay, isAdmin, joinUrl }: { demoDay: DemoDay; isAdmin: boolean; joinUrl: string | null }) {
+  switch (demoDay.status) {
+    case 'draft':
+      return <div className="demo-board__banner demo-board__banner--muted">Draft — only admins can see this board.</div>
+    case 'published':
+      return <div className="demo-board__banner">Viewer voting opens during the event. Get ready to like your favourite projects!</div>
+    case 'voting_open':
+      return isAdmin && joinUrl ? (
+        <div className="demo-board__banner demo-board__banner--live demo-board__banner--qr">
+          <div className="demo-board__qr-small">
+            <QRCodeSVG value={joinUrl} size={112} marginSize={2} />
+          </div>
+          <div>
+            <p className="demo-board__banner-title">Voting is open</p>
+            <p>
+              Scan to like up to {demoDay.maxLikesPerViewer} projects. Code <strong className="demo-board__code">{demoDay.joinCode}</strong>
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="demo-board__banner demo-board__banner--live">
+          <p className="demo-board__banner-title">Voting is open</p>
+          <p>Scan the QR code on the big screen to like up to {demoDay.maxLikesPerViewer} projects.</p>
+        </div>
+      )
+    case 'voting_closed':
+      return <div className="demo-board__banner">Voting is closed. The jury is deciding — results are coming soon.</div>
+    case 'results_published':
+      return <div className="demo-board__banner demo-board__banner--done">The results are in!</div>
+  }
+}
+
+function QrOverlay({ url, code, onClose }: { url: string; code: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="demo-qr" role="dialog" aria-modal="true" aria-label="Join code" onClick={onClose}>
+      <div className="demo-qr__panel" onClick={(e) => e.stopPropagation()}>
+        <p className="demo-qr__title">Scan to vote</p>
+        <div className="demo-qr__code-box">
+          <QRCodeSVG value={url} size={512} marginSize={2} className="demo-qr__svg" />
+        </div>
+        <p className="demo-qr__hint">
+          or open <strong>{url.replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</strong> and enter code
+        </p>
+        <p className="demo-qr__join-code">{code}</p>
+        <Button variant="plain" size="small" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function useFullscreen() {
+  const [active, setActive] = useState(() => Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const onChange = () => setActive(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+  return active
+}
+
+function BoardSkeleton() {
+  return (
+    <SkeletonGroup className="demo-board" label="Loading demo day…">
+      <Skeleton width={120} height={12} />
+      <Skeleton width="60%" height={32} />
+      <Skeleton width="40%" height={14} />
+      <div className="demo-board__grid">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} height={320} radius={18} />
+        ))}
+      </div>
+    </SkeletonGroup>
+  )
+}
