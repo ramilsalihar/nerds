@@ -83,9 +83,14 @@ export function DemoDayBoard() {
         <div className="demo-board__controls">
           <StatusBadge status={demoDay.status} />
           {isAdmin && (
-            <Link to={`/admin/demo-days/${demoDay.id}`} className="demo-board__admin-link">
-              Edit
-            </Link>
+            <>
+              <Link to={`/admin/demo-days/${demoDay.id}`} className="demo-board__admin-link">
+                Edit
+              </Link>
+              <Link to={`/demo-day/${demoDay.id}/results`} className="demo-board__admin-link">
+                Results
+              </Link>
+            </>
           )}
           {showQrPanel && (
             <Button variant="tinted" size="small" onClick={() => setShowQr(true)}>
@@ -178,7 +183,12 @@ function StatusBanner({ demoDay, isAdmin, joinUrl }: { demoDay: DemoDay; isAdmin
     case 'voting_closed':
       return <div className="demo-board__banner">Voting is closed. The jury is deciding — results are coming soon.</div>
     case 'results_published':
-      return <div className="demo-board__banner demo-board__banner--done">The results are in!</div>
+      return (
+        <div className="demo-board__banner demo-board__banner--done demo-board__banner--results">
+          <span>The results are in!</span>
+          <Link to={`/demo-day/${demoDay.id}/results`}>See the results →</Link>
+        </div>
+      )
   }
 }
 

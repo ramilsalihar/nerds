@@ -156,3 +156,40 @@ export interface DemoDayJurySheet {
   criteriaLocked: boolean
   scoresLocked: boolean
 }
+
+export interface DemoDayCriterionAverage {
+  criterionId: string
+  average: number | null
+  count: number
+}
+
+export interface DemoDayJuryRow {
+  presenterId: string
+  /** Ties share a rank (1, 2, 2, 4); null when not scored at all. */
+  rank: number | null
+  juryScore: number | null
+  complete: boolean
+  missing: number
+  criteria: DemoDayCriterionAverage[]
+}
+
+export interface DemoDayLikeRow {
+  presenterId: string
+  likes: number
+  rank: number
+}
+
+export interface DemoDayResults {
+  demoDay: Pick<DemoDay, 'id' | 'title' | 'date' | 'location' | 'status'>
+  published: boolean
+  presenters: DemoDayPresenter[]
+  criteria: Pick<DemoDayCriterion, 'id' | 'name' | 'description' | 'weight' | 'maxScore'>[]
+  jury: DemoDayJuryRow[]
+  viewersChoice: DemoDayLikeRow[]
+  viewerCount: number
+  likeCount: number
+  // Admin-only.
+  judges?: DemoDayJudge[]
+  scores?: Omit<DemoDayScore, 'updatedAt'>[]
+  incompleteCount?: number
+}

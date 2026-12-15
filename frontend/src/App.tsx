@@ -15,6 +15,7 @@ import { DemoDaysAdmin } from './pages/DemoDaysAdmin'
 import { DemoDayBoard } from './pages/DemoDayBoard'
 import { DemoDayLike } from './pages/DemoDayLike'
 import { DemoDayEditor } from './pages/DemoDayEditor'
+import { DemoDayResults } from './pages/DemoDayResults'
 import './App.css'
 
 export default function App() {
@@ -47,6 +48,7 @@ function AppShell() {
             <Route path="/students/:id" element={<StudentProfile />} />
             <Route path="/demo-day" element={<DemoDayBoard />} />
             <Route path="/demo-day/:id" element={<DemoDayBoard />} />
+            <Route path="/demo-day/:id/results" element={<DemoDayResults />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, FormSkeleton, ImageUploadField, List, ListRow, ListSkeleton, PresenterPhoto, SegmentedControl, TextField, Textarea } from '../components'
-import { api } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { relativeTime } from '../lib/format'
 import { formatDemoDayDate, isBackward, stageOf, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
@@ -61,9 +61,14 @@ export function DemoDayEditor() {
           <StatusBadge status={demoDay.status} />
         </div>
         <p className="demo-admin__subtitle">{[formatDemoDayDate(demoDay.date), demoDay.location].filter(Boolean).join(' · ')}</p>
-        <Link to={`/demo-day/${demoDay.id}`} className="demo-admin__back">
-          View board →
-        </Link>
+        <div className="demo-admin__header-links">
+          <Link to={`/demo-day/${demoDay.id}`} className="demo-admin__back">
+            View board →
+          </Link>
+          <Link to={`/demo-day/${demoDay.id}/results`} className="demo-admin__back">
+            {demoDay.status === 'results_published' ? 'Results →' : 'Preview results →'}
+          </Link>
+        </div>
       </div>
 
       <StatusCard demoDay={demoDay} onChange={setDemoDay} />
@@ -103,7 +108,19 @@ function StatusCard({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
 
   function move(to: DemoDay['status']) {
     if (!window.confirm(transitionCopy(demoDay.status, to).confirm)) return
-    run(() => api<DemoDay>(`/demo-days/${demoDay.id}/status`, { method: 'PATCH', token, body: { status: to } }))
+    const setStatus = (force?: boolean) => api<DemoDay>(`/demo-days/${demoDay.id}/status`, { method: 'PATCH', token, body: { status: to, force } })
+    run(async () => {
+      try {
+        return await setStatus()
+      } catch (err) {
+        // 409 = some presenters are missing jury scores. Let the admin decide.
+        if (to === 'results_published' && err instanceof ApiError && err.status === 409) {
+          if (window.confirm(`${err.message} They'll be ranked on the scores entered so far. Publish anyway?`)) return setStatus(true)
+          return demoDay
+        }
+        throw err
+      }
+    })
   }
 
   function regenerate() {

@@ -6,7 +6,9 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { RateLimit, RateLimitGuard } from '../common/guards/rate-limit.guard.js';
-import { DemoDaysService, type Viewer } from './demo-days.service.js';
+import { DemoDaysService } from './demo-days.service.js';
+import { DemoDayResultsService } from './demo-day-results.service.js';
+import type { Viewer } from './presenter-view.js';
 import { DemoDayViewersService } from './demo-day-viewers.service.js';
 import { DemoDayJuryService } from './demo-day-jury.service.js';
 import { CurrentViewer, ViewerTokenGuard, type DemoDayViewerContext } from './viewer-token.js';
@@ -30,6 +32,7 @@ export class DemoDaysController {
     private demoDays: DemoDaysService,
     private viewers: DemoDayViewersService,
     private jury: DemoDayJuryService,
+    private results: DemoDayResultsService,
   ) {}
 
   // Public. Admins also see drafts.
@@ -43,6 +46,13 @@ export class DemoDaysController {
   @Get('current')
   findCurrent(@CurrentUser() user?: Viewer) {
     return this.demoDays.findCurrent(user);
+  }
+
+  // Public once results are published; admins can preview any time.
+  @UseGuards(OptionalJwtAuthGuard)
+  @Get(':id/results')
+  getResults(@Param('id') id: string, @CurrentUser() user?: Viewer) {
+    return this.results.results(id, user);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -69,7 +79,7 @@ export class DemoDaysController {
   @Roles(Role.admin)
   @Patch(':id/status')
   setStatus(@Param('id') id: string, @Body() dto: SetDemoDayStatusDto) {
-    return this.demoDays.setStatus(id, dto.status);
+    return this.demoDays.setStatus(id, dto.status, dto.force);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

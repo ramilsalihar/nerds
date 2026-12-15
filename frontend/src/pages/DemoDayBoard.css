@@ -406,3 +406,17 @@
     text-align: left;
   }
 }
+
+.demo-board__banner--results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.demo-board__banner--results a {
+  color: var(--brand-primary);
+  font-weight: 650;
+  text-decoration: none;
+}

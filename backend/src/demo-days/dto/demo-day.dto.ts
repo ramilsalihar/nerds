@@ -1,5 +1,6 @@
 import {
   ArrayMaxSize,
+  IsBoolean,
   ArrayMinSize,
   IsArray,
   IsDateString,
@@ -71,6 +72,11 @@ export class UpdateDemoDayDto {
 export class SetDemoDayStatusDto {
   @IsEnum(DemoDayStatus)
   status!: DemoDayStatus;
+
+  // Publish results even though some presenters are missing jury scores.
+  @IsOptional()
+  @IsBoolean()
+  force?: boolean;
 }
 
 export class SetCurrentPresenterDto {
