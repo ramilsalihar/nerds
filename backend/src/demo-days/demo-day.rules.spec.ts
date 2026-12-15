@@ -1,6 +1,9 @@
 import { DemoDayStatus } from '../generated/prisma/enums.js';
 import {
   DEFAULT_CRITERIA,
+  canJudgeScore,
+  judgeNameKey,
+  juryCodeMatches,
   JURY_CODE_LENGTH,
   STANDARD_RUBRIC,
   cleanRubric,
@@ -217,5 +220,35 @@ describe('judgeTotal', () => {
 
   it('is null until every criterion is scored', () => {
     expect(judgeTotal(criteria, new Map([['a', 8]]))).toBeNull();
+  });
+});
+
+describe('juryCodeMatches', () => {
+  it('ignores case and surrounding spaces', () => {
+    expect(juryCodeMatches('AB23CD45', ' ab23cd45 ')).toBe(true);
+    expect(juryCodeMatches('AB23CD45', 'AB23CD46')).toBe(false);
+    expect(juryCodeMatches('AB23CD45', '')).toBe(false);
+  });
+});
+
+describe('judgeNameKey', () => {
+  it('treats case and extra spaces as the same judge, in Latin and Cyrillic', () => {
+    expect(judgeNameKey('  Aisha   K. ')).toBe(judgeNameKey('aisha k.'));
+    expect(judgeNameKey('Айша Кадырова')).toBe(judgeNameKey('АЙША  кадырова'));
+  });
+
+  it('keeps different names apart', () => {
+    expect(judgeNameKey('Aisha')).not.toBe(judgeNameKey('Айша'));
+    expect(judgeNameKey('Judge 1')).not.toBe(judgeNameKey('Judge 2'));
+  });
+});
+
+describe('canJudgeScore', () => {
+  it('is open from the public board until results are published', () => {
+    expect(canJudgeScore(DemoDayStatus.draft)).toBe(false);
+    expect(canJudgeScore(DemoDayStatus.published)).toBe(true);
+    expect(canJudgeScore(DemoDayStatus.voting_open)).toBe(true);
+    expect(canJudgeScore(DemoDayStatus.voting_closed)).toBe(true);
+    expect(canJudgeScore(DemoDayStatus.results_published)).toBe(false);
   });
 });

@@ -67,6 +67,11 @@ export function isBackward(from: DemoDayStatus, to: DemoDayStatus) {
 
 // Where the QR code sends viewers. The code travels in the link so scanning
 // joins in one step; it's also shown on screen for typing in by hand.
+// Sent privately to the jury. Never put it on the projector.
+export function juryPageUrl(demoDayId: string, juryCode: string): string {
+  return `${window.location.origin}/demo-day/${demoDayId}/jury?code=${encodeURIComponent(juryCode)}`
+}
+
 export function likePageUrl(demoDayId: string, joinCode: string): string {
   return `${window.location.origin}/demo-day/${demoDayId}/like?code=${encodeURIComponent(joinCode)}`
 }

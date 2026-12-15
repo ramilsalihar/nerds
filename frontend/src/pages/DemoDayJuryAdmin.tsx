@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Button, Card, ListSkeleton, PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { juryPageUrl } from '../lib/demoDay'
+import { copyText } from '../lib/share'
 import type { DemoDay, DemoDayJurySheet, DemoDayRubric, DemoDayScore } from '../lib/types'
 
 // Mirrors the backend rules (demo-day.rules.ts): whole points from 1, weights add up to 100.
@@ -62,8 +65,8 @@ const toDrafts = (sheet: DemoDayJurySheet): CriterionDraft[] =>
     maxScore: String(c.maxScore),
   }))
 
-export function JuryTab({ demoDay }: { demoDay: DemoDay }) {
-  const { sheet, setSheet, error } = useJurySheet(demoDay.id)
+export function JuryTab({ demoDay, onDemoDayChange }: { demoDay: DemoDay; onDemoDayChange: (d: DemoDay) => void }) {
+  const { sheet, setSheet, error, load } = useJurySheet(demoDay.id)
 
   if (!sheet) {
     return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Loading jury sheet…" />}</Card>
@@ -71,6 +74,14 @@ export function JuryTab({ demoDay }: { demoDay: DemoDay }) {
 
   return (
     <>
+      <JuryLinkCard
+        demoDay={demoDay}
+        locked={sheet.scoresLocked}
+        onChange={(d) => {
+          onDemoDayChange(d)
+          load() // device counts drop to zero after a new link
+        }}
+      />
       <CriteriaCard key={sheet.criteria.map((c) => c.id).join()} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
       <RubricCard key={JSON.stringify(sheet.rubric)} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
       <JudgesCard sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
@@ -241,6 +252,91 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
       </form>
     </Card>
   )
+}
+
+// ---------------------------------------------------------------------------
+// Jury link: judges open it, type their name and score on their own device
+// ---------------------------------------------------------------------------
+
+function JuryLinkCard({ demoDay, locked, onChange }: { demoDay: DemoDay; locked: boolean; onChange: (d: DemoDay) => void }) {
+  const { token } = useAuth()
+  const [showQr, setShowQr] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const url = demoDay.juryCode ? juryPageUrl(demoDay.id, demoDay.juryCode) : null
+
+  useEffect(() => {
+    if (!copied) return
+    const t = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(t)
+  }, [copied])
+
+  async function rotate() {
+    if (!window.confirm('Make a new jury link? The old link stops working and every judge is signed out. Judges keep their scores: they open the new link and type the same name.')) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChange(await api<DemoDay>(`/demo-days/${demoDay.id}/jury-code`, { method: 'POST', token }))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="demo-admin__section-header">
+        <div>
+          <h2 className="demo-admin__section-title">Jury link</h2>
+          <p className="demo-admin__muted">
+            {demoDay.status === 'draft'
+              ? 'Works once the board is published. Judges open it, type their name, and score each team on their own phone or laptop.'
+              : 'Send it to the judges privately. They open it, type their name, and score each team on their own phone or laptop.'}{' '}
+            <strong>Don't show it on the projector.</strong>
+          </p>
+        </div>
+      </div>
+      {url ? (
+        <>
+          <div className="jury-link">
+            <input className="jury-input jury-link__url" readOnly value={url} aria-label="Jury link" onFocus={(e) => e.currentTarget.select()} />
+            <Button variant="filled" size="small" onClick={async () => setCopied(await copyText(url))}>
+              {copied ? '✓ Copied' : 'Copy link'}
+            </Button>
+            <Button variant="tinted" size="small" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
+              {showQr ? 'Hide QR' : 'Show QR'}
+            </Button>
+            {!locked && (
+              <Button variant="plain" size="small" disabled={busy} onClick={rotate}>
+                New link
+              </Button>
+            )}
+          </div>
+          {showQr && (
+            <div className="jury-link__qr">
+              <QRCodeSVG value={url} size={240} marginSize={2} />
+              <p className="demo-admin__muted">Scan to open the jury page.</p>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="demo-admin__muted">The jury link isn't available.</p>
+      )}
+      {error && <p className="demo-admin__error">{error}</p>}
+    </Card>
+  )
+}
+
+const lastSeenFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })
+
+function judgeMeta(judge: DemoDayJurySheet['judges'][number], scores: number): string {
+  const parts = [judge.source === 'link' ? 'Joined via link' : 'Added by admin']
+  if (judge.devices > 0) parts.push(judge.devices === 1 ? '1 device' : `${judge.devices} devices`)
+  if (judge.lastSeenAt) parts.push(`last active ${lastSeenFormat.format(new Date(judge.lastSeenAt))}`)
+  parts.push(scores === 1 ? '1 score' : `${scores} scores`)
+  return parts.join(' · ')
 }
 
 // ---------------------------------------------------------------------------
@@ -527,7 +623,9 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
       <div className="demo-admin__section-header">
         <div>
           <h2 className="demo-admin__section-title">Judges ({sheet.judges.length})</h2>
-          <p className="demo-admin__muted">Add judges here and enter their scores in the Scores tab.</p>
+          <p className="demo-admin__muted">
+            Judges usually add themselves by opening the jury link and typing their name. You can also add a judge here and enter their scores in the Scores tab.
+          </p>
         </div>
       </div>
 
@@ -564,7 +662,7 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                 <>
                   <div className="jury-judges__info">
                     <span className="jury-criteria__name">{j.name}</span>
-                    <span className="demo-admin__muted">{scoreCount.get(j.id) ?? 0} scores entered</span>
+                    <span className="demo-admin__muted">{judgeMeta(j, scoreCount.get(j.id) ?? 0)}</span>
                   </div>
                   {!locked && (
                     <div className="presenter-row__actions">

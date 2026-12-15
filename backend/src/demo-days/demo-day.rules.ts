@@ -231,3 +231,24 @@ export function judgeTotal(
   }
   return Math.round(total * 10) / 10;
 }
+
+// ---- Jury link ---------------------------------------------------------------
+
+// Judges type the code in by hand rarely, but links get retyped; be lenient.
+export function juryCodeMatches(expected: string, given: string): boolean {
+  return expected === given.trim().toUpperCase();
+}
+
+// "Айша  К." and "айша к." are the same judge: the name is how a judge
+// gets back to their sheet on another device.
+export function judgeNameKey(name: string): string {
+  return name.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('ru');
+}
+
+export const JUDGE_NAME_MAX = 60;
+export const JUDGE_NOTE_MAX = 1000;
+
+// Judges score from the moment the board is public until results are published.
+export function canJudgeScore(status: DemoDayStatus): boolean {
+  return status === DemoDayStatus.published || status === DemoDayStatus.voting_open || status === DemoDayStatus.voting_closed;
+}

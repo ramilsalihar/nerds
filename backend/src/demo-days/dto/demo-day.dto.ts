@@ -214,3 +214,37 @@ export class RubricDto {
   @MaxLength(300)
   emphasis!: string | null;
 }
+
+export class JoinJuryDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+
+  @IsString()
+  @MaxLength(20)
+  code!: string;
+}
+
+export class JudgeScoreDto {
+  @IsString()
+  presenterId!: string;
+
+  @IsString()
+  criterionId!: string;
+
+  // null clears the score.
+  @ValidateIf((o: JudgeScoreDto) => o.value !== null)
+  @IsNumber()
+  value!: number | null;
+}
+
+export class JudgeNoteDto {
+  @IsString()
+  presenterId!: string;
+
+  // Empty text deletes the note.
+  @IsString()
+  @MaxLength(1000)
+  text!: string;
+}

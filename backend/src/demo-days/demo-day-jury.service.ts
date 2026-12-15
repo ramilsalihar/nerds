@@ -41,7 +41,15 @@ export class DemoDayJuryService {
         status: true,
         rubric: true,
         criteria: { orderBy: { position: 'asc' } },
-        judges: { orderBy: { name: 'asc' }, select: { id: true, name: true } },
+        judges: {
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            source: true,
+            sessions: { select: { lastSeenAt: true } },
+          },
+        },
         presenters: { orderBy: { position: 'asc' }, select: { id: true } },
       },
     });
@@ -55,7 +63,11 @@ export class DemoDayJuryService {
     return {
       rubric: readRubric(demoDay.rubric),
       criteria: demoDay.criteria,
-      judges: demoDay.judges,
+      judges: demoDay.judges.map(({ sessions, ...j }) => ({
+        ...j,
+        devices: sessions.length,
+        lastSeenAt: sessions.reduce<Date | null>((latest, s) => (!latest || s.lastSeenAt > latest ? s.lastSeenAt : latest), null),
+      })),
       scores: scores.map((s) => ({ ...s, value: Number(s.value) })),
       // Weights can't change under existing scores, or totals would shift meaning.
       criteriaLocked: scores.length > 0 || !isLineupEditable(demoDay.status),

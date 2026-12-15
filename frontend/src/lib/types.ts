@@ -130,6 +130,8 @@ export interface DemoDay {
   presenters: DemoDayPresenter[]
   // Admin-only fields.
   joinCode?: string
+  /** Secret code in the jury link. Admin only; never shown on the board. */
+  juryCode?: string
   criteria?: DemoDayCriterion[]
   allowedTransitions?: DemoDayStatus[]
 }
@@ -152,6 +154,11 @@ export interface DemoDayViewerRow {
 export interface DemoDayJudge {
   id: string
   name: string
+  /** admin = added on the Jury tab; link = signed in through the jury link. */
+  source: 'admin' | 'link'
+  /** Devices signed in through the jury link right now. */
+  devices: number
+  lastSeenAt: string | null
 }
 
 export interface DemoDayScore {

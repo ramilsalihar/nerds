@@ -677,3 +677,30 @@
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* Jury link card */
+.jury-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.jury-link__url {
+  flex: 1 1 260px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.jury-link__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.jury-link__qr svg {
+  background: #fff;
+  border-radius: var(--radius-md);
+}

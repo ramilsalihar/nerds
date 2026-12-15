@@ -71,12 +71,13 @@ export class DemoDaysService {
     }
 
     // juryCode and rubric stay server-side here: the jury page has its own endpoints.
-    const { joinCode, juryCode: _juryCode, rubric: _rubric, criteria, presenters, ...rest } = demoDay;
+    // The rubric goes to admins through the jury sheet and to judges through the jury page.
+    const { joinCode, juryCode, rubric: _rubric, criteria, presenters, ...rest } = demoDay;
     return {
       ...rest,
       presenters: presenters.map(toPresenterView),
       // The join code gates viewer sign-up, so only admins (who show the QR) get it.
-      ...(admin ? { joinCode, criteria, allowedTransitions: allowedTransitions(demoDay.status) } : {}),
+      ...(admin ? { joinCode, juryCode, criteria, allowedTransitions: allowedTransitions(demoDay.status) } : {}),
     };
   }
 
@@ -159,6 +160,19 @@ export class DemoDaysService {
   async regenerateJoinCode(id: string) {
     await this.assertExists(id);
     await this.withFreshCodes((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  // A new jury link. Every judge device is signed out; judges keep their scores
+  // and get back in with the new link and the same name.
+  async regenerateJuryCode(id: string) {
+    await this.assertExists(id);
+    await this.withFreshCodes(() =>
+      this.prisma.$transaction([
+        this.prisma.demoDay.update({ where: { id }, data: { juryCode: generateJuryCode() } }),
+        this.prisma.demoDayJudgeSession.deleteMany({ where: { judge: { demoDayId: id } } }),
+      ]),
+    );
     return this.findOne(id, { role: Role.admin });
   }
 
