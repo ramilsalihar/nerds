@@ -290,3 +290,272 @@
     margin-left: 0;
   }
 }
+
+/* -------------------------------------------------------------------------
+   Jury + scores
+   ------------------------------------------------------------------------- */
+
+.jury-input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--label-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.jury-input:focus {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -1px;
+}
+
+.jury-input--num {
+  text-align: right;
+}
+
+.jury-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jury-edit__head,
+.jury-edit__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 84px 36px;
+  gap: 8px;
+  align-items: center;
+}
+
+.jury-edit__head {
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+.jury-edit__desc {
+  grid-column: 1 / 4;
+  font-size: 13px;
+}
+
+.jury-edit__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jury-weight {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.jury-weight--ok {
+  color: var(--color-green-strong);
+}
+
+.jury-weight--off {
+  color: var(--color-orange-strong);
+}
+
+.jury-criteria,
+.jury-judges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jury-criteria__item,
+.jury-judges__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+}
+
+.jury-criteria__item:first-child,
+.jury-judges__row:first-child {
+  border-top: none;
+}
+
+.jury-criteria__item .demo-admin__muted {
+  flex-basis: 100%;
+}
+
+.jury-criteria__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.jury-criteria__meta {
+  font-size: 13px;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jury-judges__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.jury-judges__edit {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  align-items: center;
+}
+
+.jury-judge-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.jury-progress {
+  font-size: 14px;
+  color: var(--label-secondary);
+  margin: 0 0 12px;
+}
+
+.jury-progress strong {
+  color: var(--label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jury-table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+
+.jury-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+.jury-table th,
+.jury-table td {
+  padding: 8px 4px;
+  border-top: 1px solid var(--separator);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.jury-table thead th {
+  border-top: none;
+  font-weight: 600;
+  color: var(--label-primary);
+  vertical-align: bottom;
+}
+
+.jury-table__presenter {
+  text-align: left !important;
+  min-width: 180px;
+}
+
+.jury-table__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.jury-table__title {
+  display: block;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.jury-table__crit {
+  display: block;
+  font-size: 13px;
+}
+
+.jury-table__crit-meta {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--label-secondary);
+}
+
+.jury-input--score {
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.jury-input--score:read-only {
+  background: var(--fill-quaternary);
+}
+
+.jury-input--saving {
+  opacity: 0.6;
+}
+
+.jury-input--error {
+  border-color: var(--color-red-strong);
+}
+
+.jury-cell-error {
+  display: block;
+  max-width: 96px;
+  margin: 4px auto 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-red-strong);
+}
+
+.jury-table__total {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+  min-width: 56px;
+}
+
+@media (max-width: 600px) {
+  .jury-edit__head,
+  .jury-edit__row {
+    grid-template-columns: minmax(0, 1fr) 64px 64px 32px;
+  }
+}
+
+.jury-table__crit-meta {
+  white-space: nowrap;
+}
+
+.jury-table__who .jury-table__crit-meta {
+  white-space: normal;
+}
+
+@media (max-width: 600px) {
+  .jury-table__presenter {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 120px;
+    max-width: 140px;
+    background: var(--bg-grouped-secondary);
+    box-shadow: 1px 0 0 var(--separator);
+  }
+
+  .jury-table__who .presenter-photo {
+    display: none;
+  }
+
+  .jury-table__title {
+    font-size: 13px;
+  }
+}

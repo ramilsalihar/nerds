@@ -7,13 +7,16 @@ import { relativeTime } from '../lib/format'
 import { formatDemoDayDate, isBackward, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerRow, Project, Student } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
+import { JuryTab, ScoresTab } from './DemoDayJury'
 import './DemoDayAdmin.css'
 
-type Tab = 'details' | 'presenters' | 'viewers'
+type Tab = 'details' | 'presenters' | 'jury' | 'scores' | 'viewers'
 
 const TABS: { label: string; value: Tab }[] = [
   { label: 'Details', value: 'details' },
   { label: 'Presenters', value: 'presenters' },
+  { label: 'Jury', value: 'jury' },
+  { label: 'Scores', value: 'scores' },
   { label: 'Viewers', value: 'viewers' },
 ]
 
@@ -69,6 +72,8 @@ export function DemoDayEditor() {
 
       {tab === 'details' && <DetailsTab demoDay={demoDay} onChange={setDemoDay} />}
       {tab === 'presenters' && <PresentersTab demoDay={demoDay} onChange={setDemoDay} />}
+      {tab === 'jury' && <JuryTab demoDay={demoDay} />}
+      {tab === 'scores' && <ScoresTab demoDay={demoDay} />}
       {tab === 'viewers' && <ViewersTab demoDay={demoDay} />}
     </div>
   )

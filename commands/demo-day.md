@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–3 built** (schema, admin CRUD, public board + QR, guest likes). Phases 4–8 planned. This doc is the plan we implement from, phase by phase.
+Status: **Phases 1–4 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry). Phases 5–8 planned. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -274,7 +274,7 @@ These likes do **not** feed the jury ranking or the main project `likeCount`. On
 
 ### Criteria
 
-Each demo day has its own criteria. A new demo day is seeded with these defaults, and an admin can rename, add, remove or reweight them before `voting_closed`:
+Each demo day has its own criteria. A new demo day is seeded with these defaults, and an admin can rename, add, remove or reweight them until the first score is entered (or results are published). Once any score exists the criteria lock, so every score is against the same scale; clearing every score unlocks them:
 
 | Criterion | Weight | What judges look for |
 |---|---|---|
@@ -284,7 +284,7 @@ Each demo day has its own criteria. A new demo day is seeded with these defaults
 | Traction | 15% | Users, revenue, feedback, growth |
 | Pitch | 15% | Clarity, storytelling, handling questions |
 
-- Each criterion is scored 0–10 (`maxScore`, editable per criterion).
+- Each criterion is scored 0–10 (`maxScore`, editable per criterion, whole number 1–100). Up to 10 criteria; names must be unique.
 - Weights must add up to 100. The editor shows the running total and blocks saving otherwise.
 - The description is shown to judges in the grid, so everyone scores against the same meaning.
 
@@ -292,15 +292,17 @@ Each demo day has its own criteria. A new demo day is seeded with these defaults
 
 - Admin adds judges by name on the **Jury** tab (e.g. "Aisha K.", "Judge 2"). Judges don't log in.
 - Admin types each judge's scores in. Typically the judge fills a paper or shared sheet during the pitch, and the admin enters it.
+- Judge names are unique per demo day. Judges can be added, renamed or removed until results are published; removing a judge deletes their scores.
 
 ### Score entry
 
 **Admin page:** a **Scores** tab on `/admin/demo-days/:id`.
 
-- Pick a judge at the top (segmented control). The grid shows rows = presenters (in running order), columns = criteria, plus a computed **Total /100** column for that judge.
-- Each cell takes 0..maxScore, step 0.5. Autosaves per cell. Invalid values are rejected inline.
-- A progress line per judge: "12 of 15 presenters scored".
-- Optional note per judge per presenter.
+- Pick a judge at the top (dropdown, since the jury can be large). The grid shows rows = presenters (in running order), columns = criteria, plus a computed **Total /100** column for that judge.
+- Each cell takes 0..maxScore, step 0.5. Autosaves when the cell loses focus (Enter also saves, Esc reverts). A comma decimal (`8,5`) is accepted. Clearing a cell deletes that score. Invalid values are rejected inline.
+- A progress line per judge: "12 of 15 presenters fully scored". The Total stays "—" until every criterion has a score.
+- Optional note per judge per presenter — not built in Phase 4; add later if judges ask for it.
+- On phones the grid scrolls sideways with the presenter column pinned.
 - Locked once status is `results_published`.
 
 ### Ranking formula
