@@ -6,6 +6,11 @@ export function shareUrl(projectId: string): string {
   return `${window.location.origin}/p/${projectId}`
 }
 
+// /demo-day/:id and /demo-day/:id/results get previews the same way.
+export function demoDayShareUrl(demoDayId: string, page: 'board' | 'results' = 'board'): string {
+  return `${window.location.origin}/demo-day/${demoDayId}${page === 'results' ? '/results' : ''}`
+}
+
 export function ogImageUrl(project: Pick<Project, 'id' | 'updatedAt'>): string {
   return `/api/og?id=${encodeURIComponent(project.id)}&v=${new Date(project.updatedAt).getTime()}`
 }

@@ -46,11 +46,26 @@ function useCopied(): [boolean, (text: string) => Promise<void>] {
 // Share button for anyone viewing a project: native share sheet on phones,
 // a small menu (copy link + platforms) elsewhere.
 export function ShareButton({ project, size = 'regular', fullWidth = false }: { project: ShareProject; size?: 'regular' | 'small'; fullWidth?: boolean }) {
+  return <ShareLinkButton url={shareUrl(project.id)} title={project.title} text={viewerCaption(project)} size={size} fullWidth={fullWidth} />
+}
+
+// The same button for any page with a link preview (e.g. a demo day).
+export function ShareLinkButton({
+  url,
+  title,
+  text,
+  size = 'regular',
+  fullWidth = false,
+}: {
+  url: string
+  title: string
+  text: string
+  size?: 'regular' | 'small'
+  fullWidth?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [copied, copy] = useCopied()
   const ref = useRef<HTMLDivElement>(null)
-  const url = shareUrl(project.id)
-  const text = viewerCaption(project)
 
   useEffect(() => {
     if (!open) return
@@ -71,7 +86,7 @@ export function ShareButton({ project, size = 'regular', fullWidth = false }: { 
   async function onClick() {
     if (canNativeShare()) {
       try {
-        await navigator.share({ title: project.title, text, url })
+        await navigator.share({ title, text, url })
       } catch {
         // User dismissed the sheet.
       }

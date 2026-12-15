@@ -12,6 +12,12 @@
   gap: 8px;
 }
 
+.dd-results--empty > a {
+  color: var(--brand-primary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
 .dd-results__header {
   display: flex;
   flex-direction: column;
@@ -52,12 +58,14 @@
 
 .dd-results__links {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 16px;
   margin-top: 4px;
   font-size: 14px;
 }
 
-.dd-results__links a {
+.dd-results__links > a {
   color: var(--brand-primary);
   text-decoration: none;
 }

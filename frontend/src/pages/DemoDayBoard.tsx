@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { Button, PresenterCard, PresenterPhoto, Skeleton, SkeletonGroup } from '../components'
+import { Button, PresenterCard, PresenterPhoto, ShareLinkButton, Skeleton, SkeletonGroup } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatDemoDayDate, likePageUrl, stageOf } from '../lib/demoDay'
+import { formatDemoDayDate, likePageUrl, loadFailure, OFFLINE_BODY, OFFLINE_TITLE, stageOf, type LoadFailure } from '../lib/demoDay'
+import { demoDayShareUrl } from '../lib/share'
+import { useSlowLoad } from '../lib/useSlowLoad'
 import type { DemoDay, DemoDayPresenter } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
 import './DemoDayBoard.css'
@@ -19,7 +21,7 @@ export function DemoDayBoard() {
   const path = id ? `/demo-days/${id}` : '/demo-days/current'
   // Tagged with the path it was loaded for, so navigating to another demo day
   // shows the skeleton instead of the previous board.
-  const [loaded, setLoaded] = useState<{ path: string; demoDay?: DemoDay; error?: string } | null>(null)
+  const [loaded, setLoaded] = useState<{ path: string; demoDay?: DemoDay; error?: LoadFailure } | null>(null)
   const current = loaded?.path === path ? loaded : null
   const demoDay = current?.demoDay ?? null
   const error = current?.error ?? null
@@ -27,6 +29,8 @@ export function DemoDayBoard() {
   const boardRef = useRef<HTMLDivElement>(null)
   const isFullscreen = useFullscreen()
   const isAdmin = user?.role === 'admin'
+  const [attempt, setAttempt] = useState(0)
+  const slow = useSlowLoad(!demoDay && !error)
 
   // Poll so a projector follows status and who's on stage without a reload.
   useEffect(() => {
@@ -34,10 +38,10 @@ export function DemoDayBoard() {
     const load = () =>
       api<DemoDay>(path, { token })
         .then((d) => !cancelled && setLoaded({ path, demoDay: d }))
-        .catch((err: Error) => {
+        .catch((err: unknown) => {
           if (cancelled) return
           // A blip while polling shouldn't blank a board that's already up.
-          setLoaded((prev) => (prev?.path === path && prev.demoDay ? prev : { path, error: err.message }))
+          setLoaded((prev) => (prev?.path === path && prev.demoDay ? prev : { path, error: loadFailure(err) }))
         })
     load()
     const timer = window.setInterval(() => {
@@ -47,12 +51,24 @@ export function DemoDayBoard() {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [path, token])
+  }, [path, token, attempt])
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen()
     else boardRef.current?.requestFullscreen()
   }, [])
+
+  if (error && !error.notFound) {
+    return (
+      <div className="demo-board demo-board--empty" role="alert">
+        <h1 className="demo-board__title">{OFFLINE_TITLE}</h1>
+        <p className="demo-board__subtitle">{OFFLINE_BODY}</p>
+        <Button variant="tinted" size="small" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </Button>
+      </div>
+    )
+  }
 
   if (error) {
     return (
@@ -64,7 +80,7 @@ export function DemoDayBoard() {
     )
   }
 
-  if (!demoDay) return <BoardSkeleton />
+  if (!demoDay) return <BoardSkeleton slow={slow} />
 
   const joinUrl = demoDay.joinCode ? likePageUrl(demoDay.id, demoDay.joinCode) : null
   const stage = demoDay.status === 'results_published' ? { now: null, next: null } : stageOf(demoDay)
@@ -96,6 +112,14 @@ export function DemoDayBoard() {
             <Button variant="tinted" size="small" onClick={() => setShowQr(true)}>
               Show QR
             </Button>
+          )}
+          {!isFullscreen && (
+            <ShareLinkButton
+              size="small"
+              url={demoDayShareUrl(demoDay.id)}
+              title={demoDay.title}
+              text={demoDay.status === 'results_published' ? `${demoDay.title}: the results are in 🏆` : `${demoDay.title} — come and vote for your favorite team!`}
+            />
           )}
           {document.fullscreenEnabled && (
             <Button variant="plain" size="small" onClick={toggleFullscreen}>
@@ -228,12 +252,13 @@ function useFullscreen() {
   return active
 }
 
-function BoardSkeleton() {
+function BoardSkeleton({ slow }: { slow: boolean }) {
   return (
     <SkeletonGroup className="demo-board" label="Loading demo day…">
       <Skeleton width={120} height={12} />
       <Skeleton width="60%" height={32} />
       <Skeleton width="40%" height={14} />
+      {slow && <p className="demo-board__subtitle">Waking the server up — the first load can take up to half a minute.</p>}
       <div className="demo-board__grid">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} height={320} radius={18} />

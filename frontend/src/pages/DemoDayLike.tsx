@@ -3,7 +3,8 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { Button, PresenterPhoto, TextField } from '../components'
 import { ApiError, api } from '../lib/api'
 import { clearViewerToken, getViewerToken, setViewerToken, viewerHeaders } from '../lib/viewer'
-import { stageOf } from '../lib/demoDay'
+import { loadFailure, OFFLINE_BODY, OFFLINE_TITLE, stageOf, type LoadFailure } from '../lib/demoDay'
+import { useSlowLoad } from '../lib/useSlowLoad'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerMe } from '../lib/types'
 import './DemoDayLike.css'
 
@@ -15,7 +16,7 @@ const POLL_MS = 10_000
 export function DemoDayLike() {
   const { id = '' } = useParams<{ id: string }>()
   const [demoDay, setDemoDay] = useState<DemoDay | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<LoadFailure | null>(null)
   const [token, setToken] = useState<string | null>(() => getViewerToken(id))
   const [me, setMe] = useState<DemoDayViewerMe | null>(null)
 
@@ -27,8 +28,11 @@ export function DemoDayLike() {
 
   const refresh = useCallback(() => {
     api<DemoDay>(`/demo-days/${id}`)
-      .then(setDemoDay)
-      .catch((err: Error) => setLoadError(err.message))
+      .then((d) => {
+        setDemoDay(d)
+        setLoadError(null)
+      })
+      .catch((err: unknown) => setLoadError(loadFailure(err)))
     if (token) {
       api<DemoDayViewerMe>(`/demo-days/${id}/viewers/me`, { headers: viewerHeaders(token) })
         .then(setMe)
@@ -45,6 +49,23 @@ export function DemoDayLike() {
     return () => window.clearInterval(timer)
   }, [refresh])
 
+  const loading = !demoDay || (!!token && !me)
+  const slow = useSlowLoad(loading && !loadError)
+
+  if (loadError && !demoDay && !loadError.notFound) {
+    return (
+      <Screen>
+        <div className="dd-like__center" role="alert">
+          <h1 className="dd-like__title">{OFFLINE_TITLE}</h1>
+          <p className="dd-like__muted">{OFFLINE_BODY}</p>
+          <Button variant="tinted" onClick={refresh}>
+            Try again
+          </Button>
+        </div>
+      </Screen>
+    )
+  }
+
   if (loadError && !demoDay) {
     return (
       <Screen>
@@ -56,11 +77,11 @@ export function DemoDayLike() {
     )
   }
 
-  if (!demoDay || (token && !me)) {
+  if (loading) {
     return (
       <Screen>
-        <div className="dd-like__center">
-          <p className="dd-like__muted">Loading…</p>
+        <div className="dd-like__center" role="status">
+          <p className="dd-like__muted">{slow ? 'Waking the server up — this can take up to half a minute…' : 'Loading…'}</p>
         </div>
       </Screen>
     )

@@ -1,4 +1,20 @@
+import { ApiError } from './api'
 import type { DemoDay, DemoDayPresenter, DemoDayStatus } from './types'
+
+// Why a demo day page failed to load. A 404 is final ("not found"); anything
+// else is usually the backend waking up on Render, so pages keep retrying.
+export interface LoadFailure {
+  notFound: boolean
+  message: string
+}
+
+export function loadFailure(err: unknown): LoadFailure {
+  const notFound = err instanceof ApiError && err.status === 404
+  return { notFound, message: err instanceof Error ? err.message : String(err) }
+}
+
+export const OFFLINE_TITLE = "Can't reach nerds right now"
+export const OFFLINE_BODY = 'The server may be waking up. This page keeps retrying on its own.'
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 

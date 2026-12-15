@@ -1,41 +1,72 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { PresenterPhoto, Skeleton, SkeletonGroup } from '../components'
-import { ApiError, api } from '../lib/api'
+import { Button, PresenterPhoto, ShareLinkButton, Skeleton, SkeletonGroup } from '../components'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatDemoDayDate } from '../lib/demoDay'
+import { formatDemoDayDate, loadFailure, OFFLINE_BODY, OFFLINE_TITLE, type LoadFailure } from '../lib/demoDay'
+import { demoDayShareUrl } from '../lib/share'
+import { useSlowLoad } from '../lib/useSlowLoad'
 import type { DemoDayJuryRow, DemoDayLikeRow, DemoDayPresenter, DemoDayResults as Results } from '../lib/types'
 import './DemoDayResults.css'
 
 const PLACE_LABEL: Record<number, string> = { 1: '1st', 2: '2nd', 3: '3rd' }
 const ordinal = (n: number) => PLACE_LABEL[n] ?? `${n}th`
 
+const NOT_PUBLISHED = 'Results are not published yet'
+const RECHECK_MS = 15_000
+const OFFLINE_RETRY_MS = 5_000
+
 // Results page: jury podium, Viewer's Choice, full ranking. Public once results
 // are published; admins can preview it before that.
 export function DemoDayResults() {
   const { id } = useParams<{ id: string }>()
   const { token } = useAuth()
-  const [loaded, setLoaded] = useState<{ id: string; results?: Results; error?: { status: number; message: string } } | null>(null)
+  const [loaded, setLoaded] = useState<{ id: string; results?: Results; error?: LoadFailure } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const current = loaded?.id === id ? loaded : null
+  const error = current?.error ?? null
+  const notYet = !!error?.notFound && error.message === NOT_PUBLISHED
+  const slow = useSlowLoad(!current)
 
   useEffect(() => {
+    let cancelled = false
     api<Results>(`/demo-days/${id}/results`, { token })
-      .then((results) => setLoaded({ id: id!, results }))
-      .catch((err: Error) => setLoaded({ id: id!, error: { status: err instanceof ApiError ? err.status : 0, message: err.message } }))
-  }, [id, token])
+      .then((results) => !cancelled && setLoaded({ id: id!, results }))
+      .catch((err: unknown) => !cancelled && setLoaded({ id: id!, error: loadFailure(err) }))
+    return () => {
+      cancelled = true
+    }
+  }, [id, token, attempt])
 
-  if (current?.error) {
-    const notYet = current.error.message === 'Results are not published yet'
+  // Waiting for the announcement, or for the server to wake: check again, so a
+  // phone left on this page flips to the results by itself.
+  useEffect(() => {
+    if (!error || (error.notFound && !notYet)) return
+    const t = window.setTimeout(() => setAttempt((n) => n + 1), notYet ? RECHECK_MS : OFFLINE_RETRY_MS)
+    return () => window.clearTimeout(t)
+  }, [error, notYet])
+
+  if (error) {
+    const [title, body] = notYet
+      ? ["Results aren't out yet", 'This page updates by itself as soon as they are announced on stage.']
+      : error.notFound
+        ? ['Results not found', "This demo day doesn't exist or isn't public yet."]
+        : [OFFLINE_TITLE, OFFLINE_BODY]
     return (
-      <div className="dd-results dd-results--empty">
-        <h1 className="dd-results__title">{notYet ? "Results aren't out yet" : 'Results not found'}</h1>
-        <p className="dd-results__muted">{notYet ? 'They appear here as soon as they are announced on stage.' : current.error.message}</p>
+      <div className="dd-results dd-results--empty" role={error.notFound ? undefined : 'alert'}>
+        <h1 className="dd-results__title">{title}</h1>
+        <p className="dd-results__muted">{body}</p>
+        {!error.notFound && (
+          <Button variant="tinted" size="small" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </Button>
+        )}
         <Link to={`/demo-day/${id}`}>← Back to the board</Link>
       </div>
     )
   }
 
-  if (!current?.results) return <ResultsSkeleton />
+  if (!current?.results) return <ResultsSkeleton slow={slow} />
   return <ResultsView results={current.results} />
 }
 
@@ -56,6 +87,14 @@ function ResultsView({ results }: { results: Results }) {
         </p>
         <div className="dd-results__links">
           <Link to={`/demo-day/${demoDay.id}`}>← Board</Link>
+          {results.published && (
+            <ShareLinkButton
+              size="small"
+              url={demoDayShareUrl(demoDay.id, 'results')}
+              title={`${demoDay.title} — results`}
+              text={`${demoDay.title}: the results are in 🏆`}
+            />
+          )}
           {isAdminView && <Link to={`/admin/demo-days/${demoDay.id}`}>Edit demo day</Link>}
           {isAdminView && (demoDay.status === 'voting_closed' || demoDay.status === 'results_published') && (
             <Link to={`/demo-day/${demoDay.id}/podium`}>Podium reveal</Link>
@@ -322,11 +361,12 @@ function formatAverage(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '')
 }
 
-function ResultsSkeleton() {
+function ResultsSkeleton({ slow }: { slow: boolean }) {
   return (
     <SkeletonGroup className="dd-results" label="Loading results…">
       <Skeleton width={140} height={12} />
       <Skeleton width="60%" height={32} />
+      {slow && <p className="dd-results__muted">Waking the server up — the first load can take up to half a minute.</p>}
       <Skeleton height={300} radius={18} />
       <Skeleton height={360} radius={18} />
     </SkeletonGroup>

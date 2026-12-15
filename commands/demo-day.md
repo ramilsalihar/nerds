@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–7 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page, leaderboard bonus + award badges, podium reveal), plus **On stage** tracking. Phase 8 (polish) planned. This doc is the plan we implement from, phase by phase.
+Status: **All phases built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page, leaderboard bonus + award badges, podium reveal, polish), plus **On stage** tracking. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -471,6 +471,8 @@ New routes in `App.tsx`:
 - `lib/viewer.ts`: read/write the per-demo-day viewer token in `localStorage`, attach `X-Viewer-Token` header.
 - Types in `lib/types.ts`. Calls in `lib/api.ts`.
 - Reuse existing `Card`, `Button`, `SegmentedControl`, `Skeleton`, and the token colors in `styles/tokens.css`.
+- **Link previews.** `vercel.json` rewrites `/demo-day/:id` and `/demo-day/:id/results` to `api/share.ts?kind=demo-day[-results]`, which injects OG/Twitter tags; `api/og.ts?demoDay=:id` draws the card (status, date · place · teams, team photos; jury and Viewer's Choice winners once results are published). Data comes from the public endpoints only, so drafts get the generic card. Board and published results have a **Share** button.
+- **Load failures.** A 404 is final ("not found"). Anything else is treated as the Render backend waking up: "Can't reach nerds right now" with **Try again**, and the page keeps retrying. Slow first loads say "Waking the server up…" after 4 s. The results page re-checks every 15 s while results aren't out, so phones flip to the results on their own.
 
 ## 12. Build order
 

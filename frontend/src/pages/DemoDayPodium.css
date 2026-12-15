@@ -39,6 +39,21 @@
   color: #a5b4fc;
 }
 
+.podium-show__retry {
+  padding: 10px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.podium-show__retry:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
 .podium-show__glow {
   position: absolute;
   left: 50%;

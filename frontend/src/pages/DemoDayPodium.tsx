@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { confetti, prefersReducedMotion } from '../lib/confetti'
+import { loadFailure, OFFLINE_BODY, OFFLINE_TITLE, type LoadFailure } from '../lib/demoDay'
 import { PLACE_LABEL, drumrollMs, planPodium, revealedPlaces, type Place, type PodiumPlan } from '../lib/podium'
 import { drumroll, fanfare, unlockAudio } from '../lib/podiumSound'
 import type { DemoDayPresenter, DemoDayResults } from '../lib/types'
+import { useSlowLoad } from '../lib/useSlowLoad'
 import './DemoDayPodium.css'
 
 const COLUMN_ORDER: Place[] = [2, 1, 3]
@@ -16,17 +18,38 @@ const COLUMN_ORDER: Place[] = [2, 1, 3]
 export function DemoDayPodium() {
   const { id } = useParams<{ id: string }>()
   const { token } = useAuth()
-  const [loaded, setLoaded] = useState<{ id: string; results?: DemoDayResults; error?: string } | null>(null)
+  const [loaded, setLoaded] = useState<{ id: string; results?: DemoDayResults; error?: LoadFailure } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const current = loaded?.id === id ? loaded : null
+  const slow = useSlowLoad(!current)
 
   useEffect(() => {
+    let cancelled = false
     api<DemoDayResults>(`/demo-days/${id}/results`, { token })
-      .then((results) => setLoaded({ id: id!, results }))
-      .catch((err: Error) => setLoaded({ id: id!, error: err.message }))
-  }, [id, token])
+      .then((results) => !cancelled && setLoaded({ id: id!, results }))
+      .catch((err: unknown) => !cancelled && setLoaded({ id: id!, error: loadFailure(err) }))
+    return () => {
+      cancelled = true
+    }
+  }, [id, token, attempt])
 
-  if (current?.error) return <Notice id={id!} text={current.error} />
-  if (!current?.results) return <div className="podium-show podium-show--loading" aria-busy="true" />
+  if (current?.error?.notFound) return <Notice id={id!} text={current.error.message} />
+  if (current?.error) {
+    return (
+      <Notice id={id!} text={`${OFFLINE_TITLE}. ${OFFLINE_BODY.split('.')[0]}.`}>
+        <button type="button" className="podium-show__retry" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
+      </Notice>
+    )
+  }
+  if (!current?.results) {
+    return (
+      <div className="podium-show podium-show--notice podium-show--loading" role="status" aria-busy="true">
+        {slow && <p>Waking the server up…</p>}
+      </div>
+    )
+  }
 
   const { results } = current
   if (results.demoDay.status !== 'voting_closed' && results.demoDay.status !== 'results_published') {
@@ -35,10 +58,11 @@ export function DemoDayPodium() {
   return <Show results={results} />
 }
 
-function Notice({ id, text }: { id: string; text: string }) {
+function Notice({ id, text, children }: { id: string; text: string; children?: ReactNode }) {
   return (
     <div className="podium-show podium-show--notice">
       <p>{text}</p>
+      {children}
       <Link to={`/admin/demo-days/${id}`}>← Back to the demo day</Link>
     </div>
   )

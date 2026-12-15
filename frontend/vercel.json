@@ -1,6 +1,8 @@
 {
   "rewrites": [
     { "source": "/p/:id", "destination": "/api/share?id=:id" },
+    { "source": "/demo-day/:id", "destination": "/api/share?kind=demo-day&id=:id" },
+    { "source": "/demo-day/:id/results", "destination": "/api/share?kind=demo-day-results&id=:id" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
