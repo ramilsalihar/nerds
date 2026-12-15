@@ -5,6 +5,7 @@ import {
   IsDateString,
   IsEnum,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUrl,
@@ -13,7 +14,9 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { DemoDayStatus } from '../../generated/prisma/enums.js';
 
 export class CreateDemoDayDto {
@@ -110,4 +113,53 @@ export class JoinDemoDayDto {
   @IsString()
   @MaxLength(20)
   code!: string;
+}
+
+export class CriterionDto {
+  @IsString()
+  @MaxLength(60)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  description?: string | null;
+
+  @IsInt()
+  weight!: number;
+
+  @IsInt()
+  maxScore!: number;
+}
+
+// The full list, in display order. Range and sum rules live in criteriaProblem().
+export class ReplaceCriteriaDto {
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => CriterionDto)
+  criteria!: CriterionDto[];
+}
+
+export class JudgeDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name!: string;
+}
+
+export class UpsertScoreDto {
+  @IsString()
+  presenterId!: string;
+
+  @IsString()
+  judgeId!: string;
+
+  @IsString()
+  criterionId!: string;
+
+  // null clears the cell.
+  @ValidateIf((o: UpsertScoreDto) => o.value !== null)
+  @IsNumber()
+  value!: number | null;
 }

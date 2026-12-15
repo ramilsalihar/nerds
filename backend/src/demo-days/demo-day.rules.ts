@@ -76,3 +76,53 @@ export function canLike(status: DemoDayStatus): boolean {
 export function joinCodeMatches(expected: string, given: string): boolean {
   return expected === given.trim().toUpperCase();
 }
+
+// ---- Jury ------------------------------------------------------------------
+
+export const MAX_CRITERIA = 10;
+
+export interface CriterionInput {
+  name: string;
+  description?: string | null;
+  weight: number;
+  maxScore: number;
+}
+
+// Returns a reason the list can't be saved, or null when it's fine.
+export function criteriaProblem(criteria: CriterionInput[]): string | null {
+  if (criteria.length === 0) return 'Add at least one criterion';
+  if (criteria.length > MAX_CRITERIA) return `At most ${MAX_CRITERIA} criteria`;
+  const names = new Set<string>();
+  for (const c of criteria) {
+    const name = c.name.trim();
+    if (!name) return 'Every criterion needs a name';
+    const key = name.toLowerCase();
+    if (names.has(key)) return `"${name}" is listed twice`;
+    names.add(key);
+    if (!Number.isInteger(c.weight) || c.weight < 1 || c.weight > 100) return `Weight of "${name}" must be a whole number from 1 to 100`;
+    if (!Number.isInteger(c.maxScore) || c.maxScore < 1 || c.maxScore > 100) return `Max score of "${name}" must be a whole number from 1 to 100`;
+  }
+  const total = criteria.reduce((sum, c) => sum + c.weight, 0);
+  if (total !== 100) return `Weights add up to ${total}%. They must add up to 100%.`;
+  return null;
+}
+
+// Judges score in half points: 0, 0.5, 1 … maxScore.
+export function isValidScore(value: number, maxScore: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= maxScore && Number.isInteger(value * 2);
+}
+
+// One judge's total for one presenter, out of 100. Null until every criterion
+// has a score, so a half-filled sheet doesn't look like a low score.
+export function judgeTotal(
+  criteria: { id: string; weight: number; maxScore: number }[],
+  valueByCriterion: Map<string, number>,
+): number | null {
+  let total = 0;
+  for (const c of criteria) {
+    const value = valueByCriterion.get(c.id);
+    if (value === undefined) return null;
+    total += (value / c.maxScore) * c.weight;
+  }
+  return Math.round(total * 10) / 10;
+}

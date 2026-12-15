@@ -8,11 +8,15 @@ import { Role } from '../generated/prisma/enums.js';
 import { RateLimit, RateLimitGuard } from '../common/guards/rate-limit.guard.js';
 import { DemoDaysService, type Viewer } from './demo-days.service.js';
 import { DemoDayViewersService } from './demo-day-viewers.service.js';
+import { DemoDayJuryService } from './demo-day-jury.service.js';
 import { CurrentViewer, ViewerTokenGuard, type DemoDayViewerContext } from './viewer-token.js';
 import {
   AddPresenterDto,
   CreateDemoDayDto,
   JoinDemoDayDto,
+  JudgeDto,
+  ReplaceCriteriaDto,
+  UpsertScoreDto,
   ReorderPresentersDto,
   SetDemoDayStatusDto,
   UpdateDemoDayDto,
@@ -24,6 +28,7 @@ export class DemoDaysController {
   constructor(
     private demoDays: DemoDaysService,
     private viewers: DemoDayViewersService,
+    private jury: DemoDayJuryService,
   ) {}
 
   // Public. Admins also see drafts.
@@ -149,5 +154,49 @@ export class DemoDaysController {
   @Delete(':id/viewers/:viewerId')
   removeViewer(@Param('id') id: string, @Param('viewerId') viewerId: string) {
     return this.viewers.remove(id, viewerId);
+  }
+
+  // ---- Jury (admins enter scores on the judges' behalf) ---------------------
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Get(':id/jury')
+  jurySheet(@Param('id') id: string) {
+    return this.jury.sheet(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Put(':id/criteria')
+  replaceCriteria(@Param('id') id: string, @Body() dto: ReplaceCriteriaDto) {
+    return this.jury.replaceCriteria(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post(':id/judges')
+  addJudge(@Param('id') id: string, @Body() dto: JudgeDto) {
+    return this.jury.addJudge(id, dto.name);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Patch(':id/judges/:judgeId')
+  renameJudge(@Param('id') id: string, @Param('judgeId') judgeId: string, @Body() dto: JudgeDto) {
+    return this.jury.renameJudge(id, judgeId, dto.name);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Delete(':id/judges/:judgeId')
+  removeJudge(@Param('id') id: string, @Param('judgeId') judgeId: string) {
+    return this.jury.removeJudge(id, judgeId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Put(':id/scores')
+  upsertScore(@Param('id') id: string, @Body() dto: UpsertScoreDto, @CurrentUser() user: { id: string }) {
+    return this.jury.upsertScore(id, dto, user.id);
   }
 }

@@ -133,3 +133,24 @@ export interface DemoDayViewerRow {
   createdAt: string
   likeCount: number
 }
+
+export interface DemoDayJudge {
+  id: string
+  name: string
+}
+
+export interface DemoDayScore {
+  presenterId: string
+  judgeId: string
+  criterionId: string
+  value: number
+  updatedAt: string
+}
+
+export interface DemoDayJurySheet {
+  criteria: DemoDayCriterion[]
+  judges: DemoDayJudge[]
+  scores: DemoDayScore[]
+  criteriaLocked: boolean
+  scoresLocked: boolean
+}
