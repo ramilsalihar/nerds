@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Button, Card, ListSkeleton, PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { juryPageUrl } from '../lib/demoDay'
+import { juryPageUrl, weightedTotal } from '../lib/demoDay'
 import { copyText } from '../lib/share'
 import type { DemoDay, DemoDayJurySheet, DemoDayRubric, DemoDayScore } from '../lib/types'
 
@@ -33,15 +33,8 @@ function useJurySheet(demoDayId: string) {
 const scoreKey = (presenterId: string, judgeId: string, criterionId: string) => `${presenterId}:${judgeId}:${criterionId}`
 
 /** A judge's weighted total out of 100, or null until every criterion has a score. */
-function judgeTotal(sheet: DemoDayJurySheet, values: Map<string, number>, presenterId: string, judgeId: string): number | null {
-  let total = 0
-  for (const c of sheet.criteria) {
-    const v = values.get(scoreKey(presenterId, judgeId, c.id))
-    if (v === undefined) return null
-    total += (v / c.maxScore) * c.weight
-  }
-  return Math.round(total * 10) / 10
-}
+const judgeTotal = (sheet: DemoDayJurySheet, values: Map<string, number>, presenterId: string, judgeId: string) =>
+  weightedTotal(sheet.criteria, (criterionId) => values.get(scoreKey(presenterId, judgeId, criterionId)))
 
 // ---------------------------------------------------------------------------
 // Jury: criteria + judges

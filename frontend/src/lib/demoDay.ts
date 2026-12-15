@@ -67,6 +67,21 @@ export function isBackward(from: DemoDayStatus, to: DemoDayStatus) {
 
 // Where the QR code sends viewers. The code travels in the link so scanning
 // joins in one step; it's also shown on screen for typing in by hand.
+/**
+ * One judge's total for one team, out of 100: Σ (score / max) × weight.
+ * Null until every criterion has a score, so a half-filled sheet doesn't read as a low total.
+ * Same formula as judgeTotal() in the backend's demo-day.rules.ts.
+ */
+export function weightedTotal(criteria: { id: string; weight: number; maxScore: number }[], valueOf: (criterionId: string) => number | undefined): number | null {
+  let total = 0
+  for (const c of criteria) {
+    const v = valueOf(c.id)
+    if (v === undefined) return null
+    total += (v / c.maxScore) * c.weight
+  }
+  return Math.round(total * 10) / 10
+}
+
 // Sent privately to the jury. Never put it on the projector.
 export function juryPageUrl(demoDayId: string, juryCode: string): string {
   return `${window.location.origin}/demo-day/${demoDayId}/jury?code=${encodeURIComponent(juryCode)}`

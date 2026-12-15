@@ -229,3 +229,17 @@ export interface DemoDayResults {
   scores?: Omit<DemoDayScore, 'updatedAt'>[]
   incompleteCount?: number
 }
+
+/** GET /demo-days/:id/jury/me: what one judge sees on the jury page. */
+export interface DemoDayJudgeSheet {
+  judge: { id: string; name: string }
+  demoDay: Pick<DemoDay, 'id' | 'title' | 'date' | 'location' | 'status' | 'currentPresenterId'>
+  rubric: DemoDayRubric | null
+  criteria: Pick<DemoDayCriterion, 'id' | 'name' | 'description' | 'weight' | 'maxScore'>[]
+  presenters: DemoDayPresenter[]
+  /** This judge's own scores only. */
+  scores: { presenterId: string; criterionId: string; value: number }[]
+  notes: { presenterId: string; text: string }[]
+  /** False once results are published: the sheet is read-only. */
+  editable: boolean
+}
