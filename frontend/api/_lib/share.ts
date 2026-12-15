@@ -20,11 +20,11 @@ export interface ShareSummary {
 // advertises "#47 of 50".
 export const SHOW_RANK_UP_TO = 10
 
-const API_URL = process.env.API_URL ?? process.env.VITE_API_URL ?? 'http://localhost:3000'
+export const API_URL = process.env.API_URL ?? process.env.VITE_API_URL ?? 'http://localhost:3000'
 
 // The backend sleeps on Render's free plan and takes ~30s+ to wake. Crawlers
 // give up after a few seconds, so fail fast and let the CDN cache carry us.
-const FETCH_TIMEOUT_MS = 4000
+export const FETCH_TIMEOUT_MS = 4000
 
 export async function fetchShareSummary(id: string): Promise<ShareSummary | null> {
   try {

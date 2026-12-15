@@ -1,7 +1,17 @@
 // Renders the 1200×630 share card used as og:image / twitter:image.
-// GET /api/og?id=<projectId>&v=<updatedAt ms>  (v only busts caches)
+// GET /api/og?id=<projectId>&v=<updatedAt ms>       project card
+// GET /api/og?demoDay=<demoDayId>&v=<updatedAt ms>  Demo Day card
+// (v only busts caches)
 
 import { ImageResponse } from '@vercel/og'
+import {
+  eventLine,
+  fetchDemoDaySummary,
+  listNames,
+  STATUS_LABEL,
+  type DemoDayShareStatus,
+  type DemoDayShareSummary,
+} from './_lib/demoDayShare.js'
 import { cloudinaryVariant, fetchShareSummary, SHOW_RANK_UP_TO, truncate, type ShareSummary } from './_lib/share.js'
 
 export const config = { runtime: 'edge' }
@@ -237,6 +247,84 @@ function projectCard(project: ShareSummary, hero: string | null, avatarSrc: stri
   )
 }
 
+const DEMO_DAY_STATUS_PILL: Record<DemoDayShareStatus, [string, string]> = {
+  published: ['rgba(255,255,255,0.18)', '#ffffff'],
+  voting_open: ['#2f9e44', '#ffffff'],
+  voting_closed: ['rgba(255,255,255,0.18)', '#ffffff'],
+  results_published: ['#ffd43b', '#1a1446'],
+}
+
+const MAX_FACES = 6
+
+function winnerLine(label: string, names: string[]): El {
+  // Tied winners share the line; each name is capped so the row stays on one line.
+  const text = truncate(listNames(names.map((n) => truncate(n, names.length > 1 ? 22 : 44))), 50)
+  return h('div', { display: 'flex', alignItems: 'center', gap: 18 }, [
+    h(
+      'div',
+      { display: 'flex', flexShrink: 0, width: 250, fontSize: 22, fontWeight: 800, color: '#ffd43b', textTransform: 'uppercase', letterSpacing: '0.04em' },
+      label,
+    ),
+    h('div', { display: 'flex', fontSize: 36, fontWeight: 800, color: '#ffffff', whiteSpace: 'nowrap' }, text),
+  ])
+}
+
+function demoDayCard(demoDay: DemoDayShareSummary, faces: (string | null)[], host: string): El {
+  const [pillBg, pillColor] = DEMO_DAY_STATUS_PILL[demoDay.status]
+  const titleSize = demoDay.title.length > 36 ? 64 : 80
+  const w = demoDay.winners
+  const hasWinners = !!w && (w.jury.length > 0 || w.viewers.length > 0)
+  const extra = demoDay.teams.length - faces.length
+
+  const footer: El = hasWinners
+    ? h('div', { display: 'flex', flexDirection: 'column', gap: 10 }, [
+        w!.jury.length > 0 && winnerLine("Jury's pick", w!.jury),
+        w!.viewers.length > 0 && winnerLine("Viewer's Choice", w!.viewers),
+      ])
+    : h('div', { display: 'flex', alignItems: 'center' }, [
+        ...faces.map((src, i) => {
+          const team = demoDay.teams[i]
+          const face = avatar(team.title, src, `${demoDay.id}:${i}`)
+          return h('div', { display: 'flex', marginLeft: i === 0 ? 0 : -16 }, face)
+        }),
+        extra > 0 &&
+          h('div', { display: 'flex', marginLeft: 20, fontSize: 28, fontWeight: 800, color: 'rgba(255,255,255,0.85)' }, `+${extra} more`),
+      ])
+
+  return h(
+    'div',
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      padding: 64,
+      background: 'linear-gradient(135deg, #1a1446 0%, #2f2b9c 55%, #8a3ffc 100%)',
+      fontFamily: 'Inter, "Inter Cyrillic"',
+      color: '#ffffff',
+    },
+    [
+      h('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }, [
+        h('div', { display: 'flex', gap: 14 }, [
+          pill('Demo Day', 'rgba(255,255,255,0.12)'),
+          pill(STATUS_LABEL[demoDay.status], pillBg, pillColor),
+        ]),
+        wordmark(host),
+      ]),
+      h('div', { display: 'flex', flexDirection: 'column', gap: 20 }, [
+        h(
+          'div',
+          { display: 'flex', fontSize: titleSize, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-0.03em' },
+          truncate(demoDay.title, 60),
+        ),
+        h('div', { display: 'flex', fontSize: 30, fontWeight: 500, color: 'rgba(255,255,255,0.8)' }, truncate(eventLine(demoDay), 70)),
+      ]),
+      footer,
+    ],
+  )
+}
+
 function fallbackCard(host: string): El {
   return h(
     'div',
@@ -264,12 +352,24 @@ function fallbackCard(host: string): El {
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url)
   const id = url.searchParams.get('id') ?? ''
+  const demoDayId = url.searchParams.get('demoDay') ?? ''
   const host = url.host
 
-  const [fonts, project] = await Promise.all([loadFonts(), id ? fetchShareSummary(id) : null])
+  const [fonts, project, demoDay] = await Promise.all([
+    loadFonts(),
+    id ? fetchShareSummary(id) : null,
+    demoDayId ? fetchDemoDaySummary(demoDayId) : null,
+  ])
 
   let element: El
-  if (project) {
+  if (demoDay) {
+    const faces = await Promise.all(
+      demoDay.teams
+        .slice(0, MAX_FACES)
+        .map((t) => toDataUrl(t.photoUrl && cloudinaryVariant(t.photoUrl, 'w_144,h_144,c_fill,g_face,f_jpg'))),
+    )
+    element = demoDayCard(demoDay, faces, host)
+  } else if (project) {
     const [hero, avatarSrc] = await Promise.all([
       toDataUrl(project.imageUrl && cloudinaryVariant(project.imageUrl, `w_${WIDTH},h_${HEIGHT},c_fill,g_auto,f_jpg,q_80`)),
       toDataUrl(project.student?.avatarUrl && cloudinaryVariant(project.student.avatarUrl, 'w_144,h_144,c_fill,g_face,f_jpg')),
@@ -287,7 +387,7 @@ export default async function handler(req: Request): Promise<Response> {
     fonts,
     headers: {
       // Rank can change without updatedAt changing, so don't mark immutable.
-      'Cache-Control': project
+      'Cache-Control': project || demoDay
         ? 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400'
         : 'public, max-age=0, s-maxage=30',
     },
