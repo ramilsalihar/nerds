@@ -68,6 +68,11 @@ export function DemoDayEditor() {
           <Link to={`/demo-day/${demoDay.id}/results`} className="demo-admin__back">
             {demoDay.status === 'results_published' ? 'Results →' : 'Preview results →'}
           </Link>
+          {(demoDay.status === 'voting_closed' || demoDay.status === 'results_published') && (
+            <Link to={`/demo-day/${demoDay.id}/podium`} className="demo-admin__back">
+              {demoDay.status === 'results_published' ? 'Podium reveal →' : 'Rehearse podium →'}
+            </Link>
+          )}
         </div>
       </div>
 
