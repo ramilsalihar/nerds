@@ -19,42 +19,16 @@ import type {
   UpdateDemoDayDto,
   UpdatePresenterDto,
 } from './dto/demo-day.dto.js';
+import { PRESENTER_INCLUDE, isAdmin, toPresenterView, type Viewer } from './presenter-view.js';
+import { DemoDayResultsService } from './demo-day-results.service.js';
 
-const PERSON_SELECT = { select: { id: true, name: true, avatarUrl: true } } as const;
-
-const PRESENTER_INCLUDE = {
-  project: {
-    select: { id: true, title: true, description: true, imageUrls: true, type: true, student: PERSON_SELECT },
-  },
-  students: { select: { student: PERSON_SELECT } },
-} as const;
-
-type PresenterRow = Prisma.DemoDayPresenterGetPayload<{ include: typeof PRESENTER_INCLUDE }>;
-
-// Flattens the join table and resolves which photo the board should show.
-function toPresenterView(p: PresenterRow) {
-  const students = p.students.map((s) => s.student);
-  const owner = p.project.student;
-  return {
-    id: p.id,
-    position: p.position,
-    pitchNote: p.pitchNote,
-    photoUrlOverride: p.photoUrl,
-    photoUrl: p.photoUrl ?? students[0]?.avatarUrl ?? owner.avatarUrl ?? null,
-    project: { id: p.project.id, title: p.project.title, description: p.project.description, imageUrls: p.project.imageUrls, type: p.project.type },
-    students,
-  };
-}
-
-export interface Viewer {
-  role: Role;
-}
-
-const isAdmin = (viewer?: Viewer) => viewer?.role === Role.admin;
 
 @Injectable()
 export class DemoDaysService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private results: DemoDayResultsService,
+  ) {}
 
   findAll(viewer?: Viewer) {
     return this.prisma.demoDay.findMany({
@@ -140,10 +114,17 @@ export class DemoDaysService {
     return this.findOne(id, { role: Role.admin });
   }
 
-  async setStatus(id: string, status: DemoDayStatus) {
+  async setStatus(id: string, status: DemoDayStatus, force = false) {
     const demoDay = await this.assertExists(id);
     if (!canTransition(demoDay.status, status)) {
       throw new BadRequestException(`Can't move a demo day from ${demoDay.status} to ${status}`);
+    }
+    if (status === DemoDayStatus.results_published && !force) {
+      const incomplete = await this.results.incompleteCount(id);
+      if (incomplete > 0) {
+        const who = incomplete === 1 ? '1 presenter is' : `${incomplete} presenters are`;
+        throw new ConflictException(`${who} missing jury scores.`);
+      }
     }
     // Moving into or out of results_published will write/delete awards (Phase 6).
     // Pitches are over once results are out, so nobody stays "on stage".

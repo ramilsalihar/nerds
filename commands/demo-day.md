@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–4 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry), plus **On stage** tracking. Phases 5–8 planned. This doc is the plan we implement from, phase by phase.
+Status: **Phases 1–5 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page), plus **On stage** tracking. Phases 6–8 planned. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -326,7 +326,10 @@ Averaging per criterion (not per judge) means one missing cell doesn't wipe out 
 - Rank by `juryScore` descending. Ties share a rank (1, 2, 2, 4).
 - A presenter with no scores at all is "not scored" and listed at the bottom.
 - Computed on read, like the existing `withRanking`. Nothing is stored until publish (awards, section 9).
-- Publishing is blocked while any presenter is incomplete, unless the admin confirms "Publish anyway".
+- Publishing is blocked while any presenter is incomplete, unless the admin confirms "Publish anyway". The API answers `409 "N presenters are missing jury scores."`; the editor asks, then resends `PATCH /status { status: "results_published", force: true }`.
+- "Incomplete" means at least one judge × criterion cell is empty. With no judges, every presenter counts as incomplete.
+- A criterion nobody scored counts as 0 in the total (the presenter still ranks, and is flagged incomplete).
+- Pure functions in `backend/src/demo-days/demo-day.results.ts` (`rankJury`, `rankLikes`, `juryPodium`, `viewersChoiceWinners`), unit-tested.
 
 ### Results page
 
@@ -335,7 +338,8 @@ Averaging per criterion (not per judge) means one missing cell doesn't wipe out 
 - Static podium (jury top 3) plus a Viewer's Choice card, then the full ranked table: rank, photo, student, project, jury score.
 - Each row expands to show the per-criterion averages (e.g. Product 8.4/10).
 - Viewer's Choice section: like counts for every presenter.
-- Admins also see per-judge scores and the viewer list. The public sees only criterion averages and totals.
+- Admins also see per-judge scores and "N missing" / "Not scored" badges, plus a preview banner before publishing. The public sees only criterion averages and totals.
+- Linked from the board ("See the results →" once published; "Results" for admins) and from the admin editor ("Preview results →").
 
 ## 8. Feature 4 — Podium reveal
 

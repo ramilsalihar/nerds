@@ -628,3 +628,9 @@
 .jury-table__row--now > td {
   background: color-mix(in srgb, var(--brand-primary) 8%, var(--bg-grouped-secondary));
 }
+
+.demo-admin__header-links {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}

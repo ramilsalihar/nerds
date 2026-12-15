@@ -1,0 +1,565 @@
+.dd-results {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-family: var(--font-sans);
+}
+
+.dd-results--empty {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dd-results__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dd-results__eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.dd-results__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--label-primary);
+  overflow-wrap: anywhere;
+}
+
+.dd-results__muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+.dd-results__label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label-secondary);
+}
+
+.dd-results__links {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.dd-results__links a {
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.dd-results__preview {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-orange) 16%, var(--bg-grouped-secondary));
+  font-size: 14px;
+  color: var(--label-primary);
+}
+
+.dd-results__panel {
+  background: var(--bg-grouped-secondary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  min-width: 0;
+}
+
+.dd-results__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.dd-results__section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--label-primary);
+}
+
+.dd-results__top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 20px;
+}
+
+/* ---------------------------------------------------------------------------
+   Podium
+   --------------------------------------------------------------------------- */
+
+.dd-podium {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.dd-podium__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.dd-podium__people {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.dd-podium__person {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.dd-podium__photo,
+.dd-vc__photo {
+  position: relative;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--fill-quaternary);
+  margin-bottom: 6px;
+  box-shadow: var(--shadow-md);
+}
+
+.dd-podium__slot--1 .dd-podium__photo {
+  width: 84%;
+  box-shadow: 0 0 0 3px #f5b400, var(--shadow-md);
+}
+
+.dd-podium__slot--2 .dd-podium__photo {
+  box-shadow: 0 0 0 3px #a8b0bd, var(--shadow-md);
+}
+
+.dd-podium__slot--3 .dd-podium__photo {
+  box-shadow: 0 0 0 3px #c47f45, var(--shadow-md);
+}
+
+.dd-podium__photo > .presenter-photo,
+.dd-vc__photo > .presenter-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.dd-podium__title {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--label-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dd-podium__title:hover {
+  text-decoration: underline;
+}
+
+.dd-podium__students {
+  font-size: 12px;
+  color: var(--label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dd-podium__score {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-primary);
+}
+
+.dd-podium__step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: color-mix(in srgb, var(--brand-primary) 14%, var(--bg-grouped-secondary));
+}
+
+.dd-podium__slot--1 .dd-podium__step {
+  height: 120px;
+  background: var(--brand-primary);
+}
+
+.dd-podium__slot--2 .dd-podium__step {
+  height: 84px;
+}
+
+.dd-podium__slot--3 .dd-podium__step {
+  height: 60px;
+}
+
+.dd-podium__place {
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-podium__slot--1 .dd-podium__place {
+  font-size: 40px;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   Viewer's Choice card
+   --------------------------------------------------------------------------- */
+
+.dd-vc {
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--color-pink, #e5487a) 10%, var(--bg-grouped-secondary));
+}
+
+.dd-vc__heart {
+  color: var(--color-pink, #e5487a);
+}
+
+.dd-vc__winners {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0 8px;
+}
+
+.dd-vc__winner {
+  flex: 1;
+  max-width: 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.dd-vc__photo {
+  box-shadow: 0 0 0 3px var(--color-pink, #e5487a), var(--shadow-md);
+}
+
+.dd-vc__count {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-pink-strong, #c2185b);
+}
+
+.dd-vc__foot {
+  margin-top: auto;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* ---------------------------------------------------------------------------
+   Ranking list
+   --------------------------------------------------------------------------- */
+
+.dd-rank,
+.dd-likes,
+.dd-crit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dd-rank__item {
+  border-top: 1px solid var(--separator);
+}
+
+.dd-rank__item:first-child {
+  border-top: none;
+}
+
+.dd-rank__row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.dd-rank__row:disabled {
+  cursor: default;
+}
+
+.dd-rank__row:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.dd-rank__row:not(:disabled):hover {
+  background: var(--fill-quaternary);
+}
+
+.dd-rank__rank {
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+.dd-rank__item--top .dd-rank__rank {
+  color: var(--brand-primary);
+}
+
+.dd-rank__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dd-rank__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-rank__students {
+  font-size: 13px;
+  color: var(--label-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-rank__badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--color-orange) 18%, transparent);
+  color: var(--color-orange-strong);
+}
+
+.dd-rank__badge--muted {
+  background: var(--fill-quaternary);
+  color: var(--label-secondary);
+}
+
+.dd-rank__score {
+  width: 52px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+.dd-rank__chevron {
+  width: 14px;
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--label-tertiary);
+  transition: transform var(--duration-standard, 0.2s) var(--ease-standard, ease);
+}
+
+.dd-rank__chevron--open {
+  transform: rotate(90deg);
+}
+
+.dd-rank__details {
+  padding: 4px 4px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dd-crit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dd-crit__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--label-primary);
+}
+
+.dd-crit__bar,
+.dd-likes__bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fill-quaternary);
+  overflow: hidden;
+}
+
+.dd-crit__bar > span,
+.dd-likes__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-primary);
+}
+
+.dd-crit__value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-judges__wrap {
+  overflow-x: auto;
+}
+
+.dd-judges__table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 100%;
+}
+
+.dd-judges__table th,
+.dd-judges__table td {
+  padding: 6px 10px;
+  border-top: 1px solid var(--separator);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+.dd-judges__table thead th {
+  border-top: none;
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.dd-judges__table tbody th {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dd-judges__gap {
+  color: var(--color-orange-strong) !important;
+}
+
+/* Viewer's Choice list */
+
+.dd-likes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dd-likes__row {
+  display: grid;
+  grid-template-columns: 28px minmax(120px, 260px) minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.dd-likes__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label-primary);
+}
+
+.dd-likes__bar > span {
+  background: var(--color-pink, #e5487a);
+}
+
+.dd-likes__count {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+@media (max-width: 760px) {
+  .dd-results__top {
+    grid-template-columns: 1fr;
+  }
+
+  .dd-results__title {
+    font-size: 24px;
+  }
+
+  .dd-results__panel {
+    padding: 16px;
+  }
+
+  .dd-podium {
+    gap: 6px;
+  }
+
+  .dd-podium__title {
+    font-size: 13px;
+  }
+
+  .dd-podium__slot--1 .dd-podium__step {
+    height: 88px;
+  }
+
+  .dd-podium__slot--2 .dd-podium__step {
+    height: 60px;
+  }
+
+  .dd-podium__slot--3 .dd-podium__step {
+    height: 42px;
+  }
+
+  .dd-rank__details {
+    padding-left: 4px;
+  }
+
+  .dd-crit__row {
+    grid-template-columns: minmax(0, 1fr) 72px 56px;
+  }
+
+  .dd-likes__row {
+    grid-template-columns: 24px minmax(0, 1fr) 72px 28px;
+  }
+}
