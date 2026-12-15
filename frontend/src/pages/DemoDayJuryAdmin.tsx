@@ -77,7 +77,7 @@ export function JuryTab({ demoDay, onDemoDayChange }: { demoDay: DemoDay; onDemo
       />
       <CriteriaCard key={sheet.criteria.map((c) => c.id).join()} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
       <RubricCard key={JSON.stringify(sheet.rubric)} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
-      <JudgesCard sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
+      <JudgesCard sheet={sheet} demoDay={demoDay} onChange={setSheet} />
     </>
   )
 }
@@ -564,8 +564,11 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
   )
 }
 
-function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; demoDayId: string; onChange: (s: DemoDayJurySheet) => void }) {
+function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; demoDay: DemoDay; onChange: (s: DemoDayJurySheet) => void }) {
   const { token } = useAuth()
+  const demoDayId = demoDay.id
+  const [mergingId, setMergingId] = useState<string | null>(null)
+  const [mergeInto, setMergeInto] = useState('')
   const [name, setName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
@@ -578,6 +581,31 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
     for (const s of sheet.scores) counts.set(s.judgeId, (counts.get(s.judgeId) ?? 0) + 1)
     return counts
   }, [sheet.scores])
+
+  // Teams each judge has fully scored, for "7 of 11 teams".
+  const finished = useMemo(() => {
+    const values = new Map<string, number>()
+    for (const s of sheet.scores) values.set(scoreKey(s.presenterId, s.judgeId, s.criterionId), s.value)
+    const done = new Map<string, number>()
+    for (const j of sheet.judges) {
+      done.set(j.id, demoDay.presenters.filter((p) => judgeTotal(sheet, values, p.id, j.id) !== null).length)
+    }
+    return done
+  }, [sheet, demoDay.presenters])
+
+  async function merge(e: FormEvent, source: { id: string; name: string }) {
+    e.preventDefault()
+    const target = sheet.judges.find((j) => j.id === mergeInto)
+    if (!target) return
+    const ok = window.confirm(
+      `Merge ${source.name} into ${target.name}? ${source.name}'s scores fill the cells ${target.name} left empty (where both scored, ${target.name}'s score stays), their devices sign in as ${target.name}, and ${source.name} is removed.`,
+    )
+    if (!ok) return
+    if (await run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/judges/${source.id}/merge`, { method: 'POST', token, body: { intoJudgeId: target.id } }))) {
+      setMergingId(null)
+      setMergeInto('')
+    }
+  }
 
   async function run(action: () => Promise<DemoDayJurySheet>) {
     setBusy(true)
@@ -641,7 +669,26 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
         <ul className="jury-judges">
           {sheet.judges.map((j) => (
             <li key={j.id} className="jury-judges__row">
-              {editingId === j.id ? (
+              {mergingId === j.id ? (
+                <form className="jury-judges__edit" onSubmit={(e) => merge(e, j)}>
+                  <select className="demo-admin__select" aria-label={`Merge ${j.name} into`} value={mergeInto} autoFocus onChange={(e) => setMergeInto(e.target.value)}>
+                    <option value="">Merge {j.name} into…</option>
+                    {sheet.judges
+                      .filter((o) => o.id !== j.id)
+                      .map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                  </select>
+                  <Button type="submit" variant="filled" size="small" disabled={busy || !mergeInto}>
+                    Merge
+                  </Button>
+                  <Button variant="plain" size="small" onClick={() => setMergingId(null)}>
+                    Cancel
+                  </Button>
+                </form>
+              ) : editingId === j.id ? (
                 <form className="jury-judges__edit" onSubmit={(e) => rename(e, j.id)}>
                   <input className="jury-input" aria-label="New name" maxLength={60} value={editName} autoFocus onChange={(e) => setEditName(e.target.value)} />
                   <Button type="submit" variant="filled" size="small" disabled={busy || !editName.trim()}>
@@ -656,6 +703,11 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                   <div className="jury-judges__info">
                     <span className="jury-criteria__name">{j.name}</span>
                     <span className="demo-admin__muted">{judgeMeta(j, scoreCount.get(j.id) ?? 0)}</span>
+                    {demoDay.presenters.length > 0 && (
+                      <span className={(finished.get(j.id) ?? 0) === demoDay.presenters.length ? 'jury-judges__done jury-judges__done--all' : 'jury-judges__done'}>
+                        {finished.get(j.id) ?? 0} of {demoDay.presenters.length} teams fully scored
+                      </span>
+                    )}
                   </div>
                   {!locked && (
                     <div className="presenter-row__actions">
@@ -665,11 +717,26 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                         disabled={busy}
                         onClick={() => {
                           setEditingId(j.id)
+                          setMergingId(null)
                           setEditName(j.name)
                         }}
                       >
                         Rename
                       </Button>
+                      {sheet.judges.length > 1 && (
+                        <Button
+                          variant="plain"
+                          size="small"
+                          disabled={busy}
+                          onClick={() => {
+                            setMergingId(j.id)
+                            setMergeInto('')
+                            setEditingId(null)
+                          }}
+                        >
+                          Merge…
+                        </Button>
+                      )}
                       <Button variant="destructive" size="small" disabled={busy} onClick={() => remove(j.id, j.name)}>
                         Remove
                       </Button>
@@ -706,6 +773,14 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
     return m
   }, [sheet])
 
+  // Cells an admin typed for a judge who scores on the jury page get a marker,
+  // so an override doesn't silently replace what the judge entered.
+  const typedByAdmin = useMemo(() => {
+    const keys = new Set<string>()
+    for (const s of sheet?.scores ?? []) if (s.enteredByJudge === false) keys.add(scoreKey(s.presenterId, s.judgeId, s.criterionId))
+    return keys
+  }, [sheet])
+
   if (!sheet) {
     return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Loading scores…" />}</Card>
   }
@@ -727,7 +802,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
     setSheet((s) => {
       if (!s) return s
       const rest = s.scores.filter((x) => !(x.presenterId === saved.presenterId && x.judgeId === saved.judgeId && x.criterionId === saved.criterionId))
-      const scores = saved.value === null ? rest : [...rest, saved as DemoDayScore]
+      const scores = saved.value === null ? rest : [...rest, { ...(saved as DemoDayScore), enteredByJudge: false }]
       return { ...s, scores, criteriaLocked: scores.length > 0 || s.scoresLocked }
     })
   }
@@ -740,7 +815,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
           <p className="demo-admin__muted">
             {sheet.scoresLocked
               ? 'Results are published, so scores are read-only.'
-              : `Scores save when you leave a cell. Enter a whole number from ${SCORE_MIN} to the max; clear a cell to remove its score.`}
+              : `Judges who use the jury link fill this in themselves; it updates when you reopen the tab. To correct or enter a score, type a whole number from ${SCORE_MIN} to the max (it saves when you leave the cell); clear a cell to remove its score.`}
           </p>
         </div>
         <label className="jury-judge-pick">
@@ -797,6 +872,14 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                       <span>
                         <span className="jury-table__title">{p.project.title}</span>
                         <span className="jury-table__crit-meta">{p.students.map((s) => s.name).join(', ')}</span>
+                        {(() => {
+                          const note = sheet.notes.find((n) => n.judgeId === activeJudge.id && n.presenterId === p.id)
+                          return note ? (
+                            <span className="jury-table__note" title={note.text}>
+                              💬 {note.text}
+                            </span>
+                          ) : null
+                        })()}
                       </span>
                     </div>
                   </th>
@@ -815,6 +898,11 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                         readOnly={sheet.scoresLocked}
                         onSaved={applyScore}
                       />
+                      {activeJudge.source === 'link' && typedByAdmin.has(scoreKey(p.id, activeJudge.id, c.id)) && (
+                        <span className="jury-cell-admin" title="Entered or changed by an admin, not by the judge">
+                          ✎ admin
+                        </span>
+                      )}
                     </td>
                   ))}
                   <td className="jury-table__total">{total === null ? '—' : total.toFixed(1)}</td>

@@ -162,6 +162,11 @@ export class JudgeDto {
   name!: string;
 }
 
+export class MergeJudgeDto {
+  @IsString()
+  intoJudgeId!: string;
+}
+
 export class UpsertScoreDto {
   @IsString()
   presenterId!: string;

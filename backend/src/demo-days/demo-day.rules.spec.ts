@@ -2,6 +2,7 @@ import { DemoDayStatus } from '../generated/prisma/enums.js';
 import {
   DEFAULT_CRITERIA,
   canJudgeScore,
+  scoresToMove,
   judgeNameKey,
   juryCodeMatches,
   JURY_CODE_LENGTH,
@@ -250,5 +251,21 @@ describe('canJudgeScore', () => {
     expect(canJudgeScore(DemoDayStatus.voting_open)).toBe(true);
     expect(canJudgeScore(DemoDayStatus.voting_closed)).toBe(true);
     expect(canJudgeScore(DemoDayStatus.results_published)).toBe(false);
+  });
+});
+
+describe('scoresToMove', () => {
+  const cell = (presenterId: string, criterionId: string, value = 5) => ({ presenterId, criterionId, value });
+
+  it('moves only cells the target judge left empty', () => {
+    const source = [cell('p1', 'c1', 9), cell('p1', 'c2', 8), cell('p2', 'c1', 7)];
+    const target = [cell('p1', 'c1', 3)];
+    expect(scoresToMove(source, target)).toEqual([cell('p1', 'c2', 8), cell('p2', 'c1', 7)]);
+  });
+
+  it('moves everything into an empty judge and nothing from an empty one', () => {
+    const source = [cell('p1', 'c1')];
+    expect(scoresToMove(source, [])).toEqual(source);
+    expect(scoresToMove([], source)).toEqual([]);
   });
 });

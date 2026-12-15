@@ -129,7 +129,11 @@ export class DemoDaysService {
       const incomplete = await this.results.incompleteCount(id);
       if (incomplete > 0) {
         const who = incomplete === 1 ? '1 presenter is' : `${incomplete} presenters are`;
-        throw new ConflictException(`${who} missing jury scores.`);
+        // A judge who signed in twice under different spellings leaves an empty
+        // twin that makes every team incomplete; point the admin at the fix.
+        const idle = await this.prisma.demoDayJudge.count({ where: { demoDayId: id, scores: { none: {} } } });
+        const hint = idle === 0 ? '' : ` ${idle === 1 ? '1 judge has' : `${idle} judges have`} no scores yet: remove or merge them in the Jury tab if they're duplicates.`;
+        throw new ConflictException(`${who} missing jury scores.${hint}`);
       }
     }
     // Publishing writes the awards (leaderboard bonus); unpublishing deletes them.

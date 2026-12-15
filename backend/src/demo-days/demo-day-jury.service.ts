@@ -10,6 +10,7 @@ import {
   isLineupEditable,
   isValidScore,
   rubricProblem,
+  scoresToMove,
   type CriterionInput,
   type Rubric,
 } from './demo-day.rules.js';
@@ -55,10 +56,16 @@ export class DemoDayJuryService {
     });
     if (!demoDay) throw new NotFoundException('Demo day not found');
 
-    const scores = await this.prisma.demoDayScore.findMany({
-      where: { presenter: { demoDayId } },
-      select: { presenterId: true, judgeId: true, criterionId: true, value: true, updatedAt: true },
-    });
+    const [scores, notes] = await Promise.all([
+      this.prisma.demoDayScore.findMany({
+        where: { presenter: { demoDayId } },
+        select: { presenterId: true, judgeId: true, criterionId: true, value: true, enteredByJudge: true, updatedAt: true },
+      }),
+      this.prisma.demoDayJudgeNote.findMany({
+        where: { judge: { demoDayId } },
+        select: { judgeId: true, presenterId: true, text: true },
+      }),
+    ]);
 
     return {
       rubric: readRubric(demoDay.rubric),
@@ -69,6 +76,8 @@ export class DemoDayJuryService {
         lastSeenAt: sessions.reduce<Date | null>((latest, s) => (!latest || s.lastSeenAt > latest ? s.lastSeenAt : latest), null),
       })),
       scores: scores.map((s) => ({ ...s, value: Number(s.value) })),
+      // Judges' private comments: admins only, never on the results page.
+      notes,
       // Weights can't change under existing scores, or totals would shift meaning.
       criteriaLocked: scores.length > 0 || !isLineupEditable(demoDay.status),
       scoresLocked: !isLineupEditable(demoDay.status),
@@ -148,6 +157,45 @@ export class DemoDayJuryService {
     await this.assertJudge(demoDayId, judgeId);
     // Their scores go too (onDelete: Cascade).
     await this.prisma.demoDayJudge.delete({ where: { id: judgeId } });
+    return this.sheet(demoDayId);
+  }
+
+  // Folds a duplicate judge into another: scores fill the target's empty cells
+  // (the target's own values win), notes likewise, and signed-in devices follow.
+  async mergeJudge(demoDayId: string, sourceId: string, targetId: string) {
+    await this.assertEditable(demoDayId);
+    if (sourceId === targetId) throw new BadRequestException('Pick a different judge to merge into');
+    await Promise.all([this.assertJudge(demoDayId, sourceId), this.assertJudge(demoDayId, targetId)]);
+
+    await this.prisma.$transaction(async (tx) => {
+      const [sourceScores, targetScores, sourceNotes, targetNotes] = await Promise.all([
+        tx.demoDayScore.findMany({ where: { judgeId: sourceId } }),
+        tx.demoDayScore.findMany({ where: { judgeId: targetId }, select: { presenterId: true, criterionId: true } }),
+        tx.demoDayJudgeNote.findMany({ where: { judgeId: sourceId } }),
+        tx.demoDayJudgeNote.findMany({ where: { judgeId: targetId }, select: { presenterId: true } }),
+      ]);
+      const moving = scoresToMove(sourceScores, targetScores);
+      if (moving.length > 0) {
+        await tx.demoDayScore.createMany({
+          data: moving.map((s) => ({
+            presenterId: s.presenterId,
+            criterionId: s.criterionId,
+            judgeId: targetId,
+            value: s.value,
+            enteredById: s.enteredById,
+            enteredByJudge: s.enteredByJudge,
+          })),
+        });
+      }
+      const notedByTarget = new Set(targetNotes.map((n) => n.presenterId));
+      const notes = sourceNotes.filter((n) => !notedByTarget.has(n.presenterId));
+      if (notes.length > 0) {
+        await tx.demoDayJudgeNote.createMany({ data: notes.map((n) => ({ judgeId: targetId, presenterId: n.presenterId, text: n.text })) });
+      }
+      await tx.demoDayJudgeSession.updateMany({ where: { judgeId: sourceId }, data: { judgeId: targetId } });
+      // The rest of the source judge's scores and notes go with it (cascade).
+      await tx.demoDayJudge.delete({ where: { id: sourceId } });
+    });
     return this.sheet(demoDayId);
   }
 

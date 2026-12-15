@@ -166,6 +166,8 @@ export interface DemoDayScore {
   judgeId: string
   criterionId: string
   value: number
+  /** True when the judge entered it on the jury page; false when an admin typed it. */
+  enteredByJudge?: boolean
   updatedAt: string
 }
 
@@ -189,6 +191,8 @@ export interface DemoDayJurySheet {
   criteria: DemoDayCriterion[]
   judges: DemoDayJudge[]
   scores: DemoDayScore[]
+  /** Judges' private comments, one per judge per team. Admin only. */
+  notes: { judgeId: string; presenterId: string; text: string }[]
   criteriaLocked: boolean
   scoresLocked: boolean
 }

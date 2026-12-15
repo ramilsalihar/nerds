@@ -21,6 +21,7 @@ import {
   JoinJuryDto,
   JudgeNoteDto,
   JudgeScoreDto,
+  MergeJudgeDto,
   JudgeDto,
   ReplaceCriteriaDto,
   RubricDto,
@@ -265,6 +266,13 @@ export class DemoDaysController {
   @Patch(':id/judges/:judgeId')
   renameJudge(@Param('id') id: string, @Param('judgeId') judgeId: string, @Body() dto: JudgeDto) {
     return this.jury.renameJudge(id, judgeId, dto.name);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post(':id/judges/:judgeId/merge')
+  mergeJudge(@Param('id') id: string, @Param('judgeId') judgeId: string, @Body() dto: MergeJudgeDto) {
+    return this.jury.mergeJudge(id, judgeId, dto.intoJudgeId);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

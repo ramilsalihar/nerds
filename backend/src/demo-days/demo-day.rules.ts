@@ -252,3 +252,10 @@ export const JUDGE_NOTE_MAX = 1000;
 export function canJudgeScore(status: DemoDayStatus): boolean {
   return status === DemoDayStatus.published || status === DemoDayStatus.voting_open || status === DemoDayStatus.voting_closed;
 }
+
+// Merging judge A into judge B (e.g. "Aisha" and "Айша" are one person):
+// A's scores fill the cells B left empty; where both scored, B's value stays.
+export function scoresToMove<T extends { presenterId: string; criterionId: string }>(source: T[], target: { presenterId: string; criterionId: string }[]): T[] {
+  const taken = new Set(target.map((t) => `${t.presenterId}:${t.criterionId}`));
+  return source.filter((s) => !taken.has(`${s.presenterId}:${s.criterionId}`));
+}
