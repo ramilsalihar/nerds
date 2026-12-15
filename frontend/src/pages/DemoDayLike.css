@@ -251,3 +251,43 @@
     animation: none;
   }
 }
+
+.dd-like__item--now {
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.dd-like__item--now.dd-like__item--liked {
+  border-color: var(--brand-primary);
+}
+
+.dd-like__now {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.dd-like__now-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-red-strong, #e5484d);
+  animation: dd-like-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dd-like-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-like__now-dot {
+    animation: none;
+  }
+}

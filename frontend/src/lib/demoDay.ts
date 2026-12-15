@@ -1,4 +1,4 @@
-import type { DemoDayStatus } from './types'
+import type { DemoDay, DemoDayPresenter, DemoDayStatus } from './types'
 
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -53,4 +53,11 @@ export function isBackward(from: DemoDayStatus, to: DemoDayStatus) {
 // joins in one step; it's also shown on screen for typing in by hand.
 export function likePageUrl(demoDayId: string, joinCode: string): string {
   return `${window.location.origin}/demo-day/${demoDayId}/like?code=${encodeURIComponent(joinCode)}`
+}
+
+/** The presenter on stage now and the one after them in running order. */
+export function stageOf(demoDay: Pick<DemoDay, 'presenters' | 'currentPresenterId'>): { now: DemoDayPresenter | null; next: DemoDayPresenter | null } {
+  const i = demoDay.presenters.findIndex((p) => p.id === demoDay.currentPresenterId)
+  if (i === -1) return { now: null, next: null }
+  return { now: demoDay.presenters[i], next: demoDay.presenters[i + 1] ?? null }
 }

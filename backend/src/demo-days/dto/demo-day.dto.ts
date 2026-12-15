@@ -73,6 +73,13 @@ export class SetDemoDayStatusDto {
   status!: DemoDayStatus;
 }
 
+export class SetCurrentPresenterDto {
+  // null clears the stage.
+  @ValidateIf((o: SetCurrentPresenterDto) => o.presenterId !== null)
+  @IsString()
+  presenterId!: string | null;
+}
+
 export class AddPresenterDto {
   @IsString()
   projectId!: string;

@@ -259,3 +259,150 @@
     align-items: flex-start;
   }
 }
+
+/* Spotlight for the team on stage. */
+.now-presenting {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-grouped-secondary);
+  box-shadow: 0 0 0 3px var(--brand-primary), var(--shadow-md);
+}
+
+.now-presenting__photo {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--fill-quaternary);
+}
+
+.now-presenting__photo > .presenter-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.now-presenting__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.now-presenting__eyebrow {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.now-presenting__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-red-strong, #e5484d);
+  animation: now-presenting-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes now-presenting-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now-presenting__dot {
+    animation: none;
+  }
+}
+
+.now-presenting__title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--label-primary);
+  overflow-wrap: anywhere;
+}
+
+.now-presenting__students {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.now-presenting__pitch {
+  margin: 0;
+  font-size: 15px;
+  color: var(--label-secondary);
+}
+
+.now-presenting__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 220px;
+  text-align: right;
+}
+
+.now-presenting__next-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--label-secondary);
+}
+
+.now-presenting__next-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-primary);
+  overflow-wrap: anywhere;
+}
+
+.demo-board--fullscreen .now-presenting {
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  padding: 20px 28px 20px 20px;
+}
+
+.demo-board--fullscreen .now-presenting__title {
+  font-size: 44px;
+}
+
+.demo-board--fullscreen .now-presenting__students,
+.demo-board--fullscreen .now-presenting__pitch,
+.demo-board--fullscreen .now-presenting__next-title {
+  font-size: 20px;
+}
+
+@media (max-width: 600px) {
+  .now-presenting {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+  }
+
+  .now-presenting__title {
+    font-size: 20px;
+  }
+
+  .now-presenting__next {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    max-width: none;
+    text-align: left;
+  }
+}
