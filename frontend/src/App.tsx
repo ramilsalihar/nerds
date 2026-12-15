@@ -16,6 +16,7 @@ import { DemoDayBoard } from './pages/DemoDayBoard'
 import { DemoDayLike } from './pages/DemoDayLike'
 import { DemoDayEditor } from './pages/DemoDayEditor'
 import { DemoDayResults } from './pages/DemoDayResults'
+import { DemoDayPodium } from './pages/DemoDayPodium'
 import './App.css'
 
 export default function App() {
@@ -23,6 +24,15 @@ export default function App() {
     <Routes>
       {/* Viewers land here from the QR code on their phones: no sidebar or top bar. */}
       <Route path="/demo-day/:id/like" element={<DemoDayLike />} />
+      {/* Projector reveal: full screen, no app chrome. */}
+      <Route
+        path="/demo-day/:id/podium"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <DemoDayPodium />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<AppShell />} />
     </Routes>
   )

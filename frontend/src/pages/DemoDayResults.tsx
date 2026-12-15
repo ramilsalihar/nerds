@@ -57,6 +57,9 @@ function ResultsView({ results }: { results: Results }) {
         <div className="dd-results__links">
           <Link to={`/demo-day/${demoDay.id}`}>← Board</Link>
           {isAdminView && <Link to={`/admin/demo-days/${demoDay.id}`}>Edit demo day</Link>}
+          {isAdminView && (demoDay.status === 'voting_closed' || demoDay.status === 'results_published') && (
+            <Link to={`/demo-day/${demoDay.id}/podium`}>Podium reveal</Link>
+          )}
         </div>
       </header>
 

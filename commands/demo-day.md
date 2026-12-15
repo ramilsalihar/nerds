@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–6 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page, leaderboard bonus + award badges), plus **On stage** tracking. Phases 7–8 planned. This doc is the plan we implement from, phase by phase.
+Status: **Phases 1–7 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page, leaderboard bonus + award badges, podium reveal), plus **On stage** tracking. Phase 8 (polish) planned. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -375,8 +375,11 @@ Three columns for the jury top 3: 2nd on the left, 1st in the middle (tallest), 
 
 **Details:**
 
-- Animations in CSS (`transform` / `@keyframes`) and a small confetti helper (e.g. `canvas-confetti`, ~5 KB) — no heavy animation library.
-- Sound: optional, off by default, our own short drumroll/cheer clips in `public/sounds/`, toggled by a mute button. Browsers block autoplay until the admin clicks once, so the first "Next" press unlocks audio.
+- Animations in CSS (`transform` / `@keyframes`) and an in-house canvas confetti helper (`lib/confetti.ts`, rectangles or hearts) — no animation or confetti dependency.
+- Sound: optional, off by default, synthesized with Web Audio (`lib/podiumSound.ts`: snare drumroll + rising chord) — no audio files to license. Toggled by the Sound button or `M`. Browsers block audio until a user gesture, so the first key press or click unlocks it.
+- Step order is planned by `lib/podium.ts` (`planPodium`): title → places that exist (3 → 2 → 1) → audience + Viewer's Choice (skipped with zero likes) → full ranking (skipped when nobody is below 3rd).
+- During the drumroll, pressing Next again skips straight to the reveal. Presentation clickers work (PageDown / PageUp).
+- Entry points: "Rehearse podium →" / "Podium reveal →" in the admin editor, "Podium reveal" on the results page (admins). A "Rehearsal — results not published" tag shows while status is `voting_closed`.
 - Ties: two people on the same step share the column, shown side by side. A tied Viewer's Choice shows both cards.
 - Fewer than 3 scored presenters: show only the steps that exist.
 - `prefers-reduced-motion`: skip rises and confetti, just fade in.
