@@ -34,24 +34,129 @@ export function isPubliclyVisible(status: DemoDayStatus): boolean {
   return status !== DemoDayStatus.draft;
 }
 
+// The standard Demo Day rubric. New demo days start with it; admins can edit it
+// per event or load it again on an older one.
 export const DEFAULT_CRITERIA = [
-  { name: 'Problem & idea', weight: 20, description: 'Real problem, clear audience, original angle' },
-  { name: 'Product & demo', weight: 30, description: 'Working product, quality of the live demo, UX' },
-  { name: 'Technical execution', weight: 20, description: 'Architecture, difficulty, code quality' },
-  { name: 'Traction', weight: 15, description: 'Users, revenue, feedback, growth' },
-  { name: 'Pitch', weight: 15, description: 'Clarity, storytelling, handling questions' },
+  {
+    name: 'Актуальность и ценность',
+    weight: 20,
+    description: 'Какую проблему решает продукт? Кто целевая аудитория? Насколько полезно решение?',
+  },
+  {
+    name: 'Реализация и инициативность',
+    weight: 20,
+    description:
+      'Что студент сделал самостоятельно? Какие трудности преодолел? Насколько эффективно использовал доступные ресурсы?',
+  },
+  {
+    name: 'Качество продукта',
+    weight: 20,
+    description: 'Работает ли продукт? Насколько он удобен, функционален и готов к использованию?',
+  },
+  {
+    name: 'Коммерческий потенциал и результаты',
+    weight: 25,
+    description: 'Есть ли реальные клиенты, доход, подтверждённый спрос или перспективы монетизации?',
+  },
+  {
+    name: 'Презентация и ответы на вопросы',
+    weight: 15,
+    description:
+      'Насколько понятно студент представил проект, продемонстрировал продукт и аргументировал свои решения?',
+  },
 ] as const;
+
+// Judges score every criterion with a whole number in this range.
+export const SCORE_MIN = 1;
+export const SCORE_MAX = 10;
+
+export interface RubricBand {
+  from: number;
+  to: number;
+  label: string;
+}
+
+// Guidance shown to judges next to the criteria. Display only: it never
+// changes how totals are calculated, so it stays editable while scoring.
+export interface Rubric {
+  goal: string | null;
+  bands: RubricBand[];
+  notes: string[];
+  emphasis: string | null;
+}
+
+export const STANDARD_RUBRIC: Rubric = {
+  goal: 'Оценить способность студента самостоятельно реализовать программный продукт, решить реальную проблему и достичь практических результатов.',
+  bands: [
+    { from: 1, to: 2, label: 'Критерий практически не раскрыт' },
+    { from: 3, to: 4, label: 'Слабый результат' },
+    { from: 5, to: 6, label: 'Удовлетворительный результат' },
+    { from: 7, to: 8, label: 'Хороший, убедительный результат' },
+    { from: 9, to: 10, label: 'Выдающийся результат, подкреплённый фактами' },
+  ],
+  notes: [
+    'Отсутствие дохода не означает низкую оценку, если студент подтвердил востребованность продукта другими способами.',
+    'Использование ИИ не снижает оценку, если студент понимает свой продукт и способен обосновать принятые решения.',
+  ],
+  emphasis: 'Главный акцент — не количество написанного кода, а способность создавать ценность и достигать реальных результатов.',
+};
+
+export const RUBRIC_LIMITS = { goal: 500, label: 120, notes: 10, note: 300, emphasis: 300 } as const;
+
+// Returns a reason the rubric can't be saved, or null when it's fine.
+// Bands are optional, but when present they must cover 1–10 in order with no gaps.
+export function rubricProblem(rubric: Rubric): string | null {
+  if ((rubric.goal?.length ?? 0) > RUBRIC_LIMITS.goal) return `Goal is longer than ${RUBRIC_LIMITS.goal} characters`;
+  if ((rubric.emphasis?.length ?? 0) > RUBRIC_LIMITS.emphasis) return `Key point is longer than ${RUBRIC_LIMITS.emphasis} characters`;
+  if (rubric.notes.length > RUBRIC_LIMITS.notes) return `At most ${RUBRIC_LIMITS.notes} notes`;
+  if (rubric.notes.some((n) => !n.trim())) return 'Notes can\'t be empty';
+  if (rubric.notes.some((n) => n.length > RUBRIC_LIMITS.note)) return `Each note must be ${RUBRIC_LIMITS.note} characters or fewer`;
+
+  let next = SCORE_MIN;
+  for (const band of rubric.bands) {
+    if (!Number.isInteger(band.from) || !Number.isInteger(band.to)) return 'Score bands use whole numbers';
+    if (band.from !== next) return `Score bands must start at ${next} (they cover ${SCORE_MIN}–${SCORE_MAX} in order, with no gaps)`;
+    if (band.to < band.from) return `Score band ${band.from}–${band.to} runs backwards`;
+    if (!band.label.trim()) return `Score band ${band.from}–${band.to} needs a meaning`;
+    if (band.label.length > RUBRIC_LIMITS.label) return `Meaning of ${band.from}–${band.to} is longer than ${RUBRIC_LIMITS.label} characters`;
+    next = band.to + 1;
+  }
+  if (rubric.bands.length > 0 && next !== SCORE_MAX + 1) return `Score bands must end at ${SCORE_MAX}`;
+  return null;
+}
+
+// Trims text and drops empty strings to null, so stored rubrics are tidy.
+export function cleanRubric(rubric: Rubric): Rubric {
+  const text = (v: string | null) => v?.trim() || null;
+  return {
+    goal: text(rubric.goal),
+    bands: rubric.bands.map((b) => ({ from: b.from, to: b.to, label: b.label.trim() })),
+    notes: rubric.notes.map((n) => n.trim()),
+    emphasis: text(rubric.emphasis),
+  };
+}
 
 // No 0/O, 1/I/L: the code is read off a projector and sometimes typed by hand.
 const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const JOIN_CODE_LENGTH = 6;
 
-export function generateJoinCode(): string {
+export const JURY_CODE_LENGTH = 8;
+
+function randomCode(length: number): string {
   let code = '';
-  for (let i = 0; i < JOIN_CODE_LENGTH; i++) {
+  for (let i = 0; i < length; i++) {
     code += JOIN_CODE_ALPHABET[randomInt(JOIN_CODE_ALPHABET.length)];
   }
   return code;
+}
+
+export function generateJoinCode(): string {
+  return randomCode(JOIN_CODE_LENGTH);
+}
+
+// Longer than the viewer code: it is sent privately, never read off a screen.
+export function generateJuryCode(): string {
+  return randomCode(JURY_CODE_LENGTH);
 }
 
 // A reorder request must name every current presenter exactly once.
@@ -107,9 +212,9 @@ export function criteriaProblem(criteria: CriterionInput[]): string | null {
   return null;
 }
 
-// Judges score in half points: 0, 0.5, 1 … maxScore.
+// Judges score whole points: 1 … maxScore (10 by default).
 export function isValidScore(value: number, maxScore: number): boolean {
-  return Number.isFinite(value) && value >= 0 && value <= maxScore && Number.isInteger(value * 2);
+  return Number.isInteger(value) && value >= SCORE_MIN && value <= maxScore;
 }
 
 // One judge's total for one presenter, out of 100. Null until every criterion

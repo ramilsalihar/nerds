@@ -18,6 +18,7 @@ import {
   JoinDemoDayDto,
   JudgeDto,
   ReplaceCriteriaDto,
+  RubricDto,
   UpsertScoreDto,
   ReorderPresentersDto,
   SetCurrentPresenterDto,
@@ -188,6 +189,20 @@ export class DemoDaysController {
   @Put(':id/criteria')
   replaceCriteria(@Param('id') id: string, @Body() dto: ReplaceCriteriaDto) {
     return this.jury.replaceCriteria(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Put(':id/rubric')
+  replaceRubric(@Param('id') id: string, @Body() dto: RubricDto) {
+    return this.jury.replaceRubric(id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.admin)
+  @Post(':id/rubric/standard')
+  loadStandardRubric(@Param('id') id: string) {
+    return this.jury.loadStandardRubric(id);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

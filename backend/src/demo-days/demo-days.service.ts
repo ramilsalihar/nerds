@@ -6,7 +6,9 @@ import {
   DEFAULT_CRITERIA,
   allowedTransitions,
   canTransition,
+  STANDARD_RUBRIC,
   generateJoinCode,
+  generateJuryCode,
   isLikeCapEditable,
   isLineupEditable,
   isPermutationOf,
@@ -68,7 +70,8 @@ export class DemoDaysService {
       throw new NotFoundException('Demo day not found');
     }
 
-    const { joinCode, criteria, presenters, ...rest } = demoDay;
+    // juryCode and rubric stay server-side here: the jury page has its own endpoints.
+    const { joinCode, juryCode: _juryCode, rubric: _rubric, criteria, presenters, ...rest } = demoDay;
     return {
       ...rest,
       presenters: presenters.map(toPresenterView),
@@ -78,7 +81,7 @@ export class DemoDaysService {
   }
 
   async create(dto: CreateDemoDayDto) {
-    const demoDay = await this.withFreshJoinCode((joinCode) =>
+    const demoDay = await this.withFreshCodes((joinCode) =>
       this.prisma.demoDay.create({
         data: {
           title: dto.title.trim(),
@@ -86,6 +89,8 @@ export class DemoDaysService {
           location: dto.location?.trim() || null,
           description: dto.description?.trim() || null,
           joinCode,
+          juryCode: generateJuryCode(),
+          rubric: STANDARD_RUBRIC as unknown as Prisma.InputJsonObject,
           criteria: {
             create: DEFAULT_CRITERIA.map((c, i) => ({ ...c, position: i + 1 })),
           },
@@ -153,7 +158,7 @@ export class DemoDaysService {
 
   async regenerateJoinCode(id: string) {
     await this.assertExists(id);
-    await this.withFreshJoinCode((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
+    await this.withFreshCodes((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
     return this.findOne(id, { role: Role.admin });
   }
 
@@ -253,8 +258,9 @@ export class DemoDaysService {
     ]);
   }
 
-  // Join codes are random; retry on the rare unique collision.
-  private async withFreshJoinCode<T>(write: (joinCode: string) => Promise<T>): Promise<T> {
+  // Join and jury codes are random; retry on the rare unique collision.
+  // write() must draw any jury code itself, so each attempt gets a new one.
+  private async withFreshCodes<T>(write: (joinCode: string) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await write(generateJoinCode());
@@ -262,7 +268,7 @@ export class DemoDaysService {
         const collision =
           err instanceof Prisma.PrismaClientKnownRequestError &&
           err.code === 'P2002' &&
-          JSON.stringify(err.meta ?? {}).includes('joinCode');
+          /joinCode|juryCode/.test(JSON.stringify(err.meta ?? {}));
         if (!collision || attempt >= 4) throw err;
       }
     }

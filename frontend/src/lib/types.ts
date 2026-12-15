@@ -162,7 +162,23 @@ export interface DemoDayScore {
   updatedAt: string
 }
 
+/** One row of the score scale, e.g. 7–8 "Хороший, убедительный результат". */
+export interface DemoDayRubricBand {
+  from: number
+  to: number
+  label: string
+}
+
+/** Guidance shown to judges beside the criteria. Display only; totals don't use it. */
+export interface DemoDayRubric {
+  goal: string | null
+  bands: DemoDayRubricBand[]
+  notes: string[]
+  emphasis: string | null
+}
+
 export interface DemoDayJurySheet {
+  rubric: DemoDayRubric | null
   criteria: DemoDayCriterion[]
   judges: DemoDayJudge[]
   scores: DemoDayScore[]

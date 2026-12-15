@@ -2,10 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Button, Card, ListSkeleton, PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import type { DemoDay, DemoDayJurySheet, DemoDayScore } from '../lib/types'
+import type { DemoDay, DemoDayJurySheet, DemoDayRubric, DemoDayScore } from '../lib/types'
 
-// Mirrors the backend rules: half-point steps, weights add up to 100.
+// Mirrors the backend rules (demo-day.rules.ts): whole points from 1, weights add up to 100.
 const MAX_CRITERIA = 10
+const SCORE_MIN = 1
+const SCORE_MAX = 10
+const MAX_NOTES = 10
+
+const isValidScore = (value: number, maxScore: number) => Number.isInteger(value) && value >= SCORE_MIN && value <= maxScore
 
 function useJurySheet(demoDayId: string) {
   const { token } = useAuth()
@@ -67,6 +72,7 @@ export function JuryTab({ demoDay }: { demoDay: DemoDay }) {
   return (
     <>
       <CriteriaCard key={sheet.criteria.map((c) => c.id).join()} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
+      <RubricCard key={JSON.stringify(sheet.rubric)} sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
       <JudgesCard sheet={sheet} demoDayId={demoDay.id} onChange={setSheet} />
     </>
   )
@@ -129,7 +135,7 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
             <li key={c.id} className="jury-criteria__item">
               <span className="jury-criteria__name">{c.name}</span>
               <span className="jury-criteria__meta">
-                {c.weight}% · scored 0–{c.maxScore}
+                {c.weight}% · scored {SCORE_MIN}–{c.maxScore}
               </span>
               {c.description && <span className="demo-admin__muted">{c.description}</span>}
             </li>
@@ -196,12 +202,13 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
               >
                 ✕
               </Button>
-              <input
+              <textarea
                 className="jury-input jury-edit__desc"
-                aria-label={`Criterion ${i + 1} description`}
-                placeholder="What judges look for (optional)"
+                aria-label={`Criterion ${i + 1}: what judges should look for`}
+                placeholder="What judges should look for (shown on their score sheet)"
+                rows={2}
                 value={d.description}
-                maxLength={200}
+                maxLength={500}
                 onChange={(e) => patch(d.key, { description: e.target.value })}
               />
             </div>
@@ -231,6 +238,238 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
             Reset
           </Button>
         </div>
+      </form>
+    </Card>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Rubric: guidance shown to judges beside the criteria
+// ---------------------------------------------------------------------------
+
+interface BandDraft {
+  key: number
+  to: string
+  label: string
+}
+
+interface RubricDraft {
+  goal: string
+  bands: BandDraft[]
+  notes: { key: number; text: string }[]
+  emphasis: string
+}
+
+const toRubricDraft = (rubric: DemoDayRubric | null): RubricDraft => ({
+  goal: rubric?.goal ?? '',
+  bands: (rubric?.bands ?? []).map((b) => ({ key: ++draftKey, to: String(b.to), label: b.label })),
+  notes: (rubric?.notes ?? []).map((text) => ({ key: ++draftKey, text })),
+  emphasis: rubric?.emphasis ?? '',
+})
+
+// Each band starts right after the previous one, so the scale can't have gaps.
+function bandStarts(bands: BandDraft[]): number[] {
+  const starts: number[] = []
+  let next = SCORE_MIN
+  for (const b of bands) {
+    starts.push(next)
+    next = (Number(b.to) || next) + 1
+  }
+  return starts
+}
+
+function bandsProblem(bands: BandDraft[]): string | null {
+  if (bands.length === 0) return null
+  const starts = bandStarts(bands)
+  for (let i = 0; i < bands.length; i++) {
+    const to = Number(bands[i].to)
+    if (!Number.isInteger(to) || to < starts[i]) return `Band ${i + 1} must end at ${starts[i]} or higher`
+    if (!bands[i].label.trim()) return `Band ${starts[i]}–${to} needs a meaning`
+  }
+  const last = Number(bands[bands.length - 1].to)
+  return last === SCORE_MAX ? null : `The last band must end at ${SCORE_MAX}`
+}
+
+function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; demoDayId: string; onChange: (s: DemoDayJurySheet) => void }) {
+  const { token } = useAuth()
+  const [draft, setDraft] = useState(() => toRubricDraft(sheet.rubric))
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const locked = sheet.scoresLocked
+  const starts = bandStarts(draft.bands)
+  const problem = bandsProblem(draft.bands)
+
+  function update(change: Partial<RubricDraft>) {
+    setDraft((d) => ({ ...d, ...change }))
+    setMessage(null)
+  }
+
+  async function run(action: () => Promise<DemoDayJurySheet>, ok: string) {
+    setBusy(true)
+    setMessage(null)
+    try {
+      onChange(await action())
+      setMessage({ kind: 'ok', text: ok })
+    } catch (err) {
+      setMessage({ kind: 'error', text: (err as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    const body = {
+      goal: draft.goal.trim() || null,
+      bands: draft.bands.map((b, i) => ({ from: starts[i], to: Number(b.to), label: b.label.trim() })),
+      notes: draft.notes.map((n) => n.text.trim()).filter(Boolean),
+      emphasis: draft.emphasis.trim() || null,
+    }
+    run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/rubric`, { method: 'PUT', token, body }), 'Rubric saved')
+  }
+
+  function loadStandard() {
+    const question = sheet.criteriaLocked
+      ? 'Replace the goal, score bands and notes with the standard rubric? The criteria stay as they are, because scores have been entered.'
+      : 'Replace the criteria and the rubric with the standard Demo Day rubric? Anything typed here is lost.'
+    if (!window.confirm(question)) return
+    run(
+      () => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/rubric/standard`, { method: 'POST', token }),
+      sheet.criteriaLocked ? 'Standard rubric loaded. Criteria kept.' : 'Standard criteria and rubric loaded',
+    )
+  }
+
+  return (
+    <Card>
+      <div className="demo-admin__section-header">
+        <div>
+          <h2 className="demo-admin__section-title">Rubric</h2>
+          <p className="demo-admin__muted">
+            {locked
+              ? 'Locked because results are published.'
+              : "Shown to judges beside the criteria. It guides scoring but doesn't change how totals are calculated, so you can edit it any time before results."}
+          </p>
+        </div>
+        {!locked && (
+          <Button variant="tinted" size="small" disabled={busy} onClick={loadStandard}>
+            Load standard rubric
+          </Button>
+        )}
+      </div>
+
+      <form className="demo-admin__form" onSubmit={save}>
+        <fieldset className="rubric-edit" disabled={locked}>
+          <label className="rubric-edit__field">
+            <span className="demo-admin__label">Goal</span>
+            <textarea
+              className="jury-input"
+              rows={2}
+              maxLength={500}
+              placeholder="What the jury is assessing overall"
+              value={draft.goal}
+              onChange={(e) => update({ goal: e.target.value })}
+            />
+          </label>
+
+          <div className="rubric-edit__field">
+            <span className="demo-admin__label">Score scale</span>
+            {draft.bands.length === 0 && <p className="demo-admin__muted">No scale yet. Add bands that cover {SCORE_MIN}–{SCORE_MAX}.</p>}
+            {draft.bands.map((b, i) => (
+              <div key={b.key} className="rubric-band">
+                <span className="rubric-band__from" aria-hidden>
+                  {starts[i]}–
+                </span>
+                <input
+                  className="jury-input jury-input--num"
+                  type="number"
+                  min={starts[i]}
+                  max={SCORE_MAX}
+                  step={1}
+                  aria-label={`Band ${i + 1} ends at`}
+                  value={b.to}
+                  onChange={(e) => update({ bands: draft.bands.map((x) => (x.key === b.key ? { ...x, to: e.target.value } : x)) })}
+                />
+                <input
+                  className="jury-input"
+                  maxLength={120}
+                  aria-label={`Band ${i + 1} meaning`}
+                  placeholder="What this score means"
+                  value={b.label}
+                  onChange={(e) => update({ bands: draft.bands.map((x) => (x.key === b.key ? { ...x, label: e.target.value } : x)) })}
+                />
+                <Button variant="plain" size="small" aria-label={`Remove band ${i + 1}`} onClick={() => update({ bands: draft.bands.filter((x) => x.key !== b.key) })}>
+                  ✕
+                </Button>
+              </div>
+            ))}
+            <div className="jury-edit__footer">
+              <Button
+                variant="tinted"
+                size="small"
+                disabled={draft.bands.length >= SCORE_MAX || (starts.at(-1) ?? 0) >= SCORE_MAX}
+                onClick={() => update({ bands: [...draft.bands, { key: ++draftKey, to: String(SCORE_MAX), label: '' }] })}
+              >
+                Add band
+              </Button>
+              {draft.bands.length > 0 && (
+                <span className={problem ? 'jury-weight jury-weight--off' : 'jury-weight jury-weight--ok'}>{problem ?? `Covers ${SCORE_MIN}–${SCORE_MAX} ✓`}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="rubric-edit__field">
+            <span className="demo-admin__label">Notes for judges</span>
+            {draft.notes.map((n, i) => (
+              <div key={n.key} className="rubric-note">
+                <textarea
+                  className="jury-input"
+                  rows={2}
+                  maxLength={300}
+                  aria-label={`Note ${i + 1}`}
+                  value={n.text}
+                  onChange={(e) => update({ notes: draft.notes.map((x) => (x.key === n.key ? { ...x, text: e.target.value } : x)) })}
+                />
+                <Button variant="plain" size="small" aria-label={`Remove note ${i + 1}`} onClick={() => update({ notes: draft.notes.filter((x) => x.key !== n.key) })}>
+                  ✕
+                </Button>
+              </div>
+            ))}
+            <div>
+              <Button
+                variant="tinted"
+                size="small"
+                disabled={draft.notes.length >= MAX_NOTES}
+                onClick={() => update({ notes: [...draft.notes, { key: ++draftKey, text: '' }] })}
+              >
+                Add note
+              </Button>
+            </div>
+          </div>
+
+          <label className="rubric-edit__field">
+            <span className="demo-admin__label">Key point</span>
+            <textarea
+              className="jury-input"
+              rows={2}
+              maxLength={300}
+              placeholder="The one thing judges should keep in mind"
+              value={draft.emphasis}
+              onChange={(e) => update({ emphasis: e.target.value })}
+            />
+          </label>
+        </fieldset>
+
+        {message && <p className={message.kind === 'ok' ? 'demo-admin__ok' : 'demo-admin__error'}>{message.text}</p>}
+        {!locked && (
+          <div className="demo-admin__actions">
+            <Button type="submit" variant="filled" size="small" disabled={busy || problem !== null}>
+              Save rubric
+            </Button>
+            <Button variant="plain" size="small" disabled={busy} onClick={() => setDraft(toRubricDraft(sheet.rubric))}>
+              Reset
+            </Button>
+          </div>
+        )}
       </form>
     </Card>
   )
@@ -288,7 +527,7 @@ function JudgesCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
       <div className="demo-admin__section-header">
         <div>
           <h2 className="demo-admin__section-title">Judges ({sheet.judges.length})</h2>
-          <p className="demo-admin__muted">Judges don't sign in. You enter their scores in the Scores tab.</p>
+          <p className="demo-admin__muted">Add judges here and enter their scores in the Scores tab.</p>
         </div>
       </div>
 
@@ -410,7 +649,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
           <p className="demo-admin__muted">
             {sheet.scoresLocked
               ? 'Results are published, so scores are read-only.'
-              : 'Scores save when you leave a cell. Use 0 to max in steps of 0.5; clear a cell to remove its score.'}
+              : `Scores save when you leave a cell. Enter a whole number from ${SCORE_MIN} to the max; clear a cell to remove its score.`}
           </p>
         </div>
         <label className="jury-judge-pick">
@@ -441,7 +680,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                 <th key={c.id} title={c.description ?? undefined}>
                   <span className="jury-table__crit">{c.name}</span>
                   <span className="jury-table__crit-meta">
-                    0–{c.maxScore} · {c.weight}%
+                    {SCORE_MIN}–{c.maxScore} · {c.weight}%
                   </span>
                 </th>
               ))}
@@ -519,16 +758,16 @@ function ScoreCell({ demoDayId, presenterId, judgeId, criterionId, label, maxSco
 
   async function commit() {
     if (draft === null) return
-    const trimmed = draft.trim().replace(',', '.')
+    const trimmed = draft.trim()
     const value = trimmed === '' ? null : Number(trimmed)
     if ((value ?? undefined) === saved) {
       setDraft(null)
       setState('idle')
       return
     }
-    if (value !== null && (!Number.isFinite(value) || value < 0 || value > maxScore || !Number.isInteger(value * 2))) {
+    if (value !== null && !isValidScore(value, maxScore)) {
       setState('error')
-      setError(`Enter 0 to ${maxScore}, in steps of 0.5`)
+      setError(`Enter a whole number from ${SCORE_MIN} to ${maxScore}`)
       return
     }
     setState('saving')
@@ -564,7 +803,7 @@ function ScoreCell({ demoDayId, presenterId, judgeId, criterionId, label, maxSco
       aria-label={label}
       aria-invalid={state === 'error'}
       title={error ?? undefined}
-      inputMode="decimal"
+      inputMode="numeric"
       placeholder="—"
       value={shown}
       readOnly={readOnly}

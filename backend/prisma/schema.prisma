@@ -123,6 +123,12 @@ enum DemoDayStatus {
   results_published
 }
 
+// How a judge got onto the jury: added by an admin, or signed in via the jury link.
+enum JudgeSource {
+  admin
+  link
+}
+
 enum DemoDayAwardKind {
   jury_first
   jury_second
@@ -139,7 +145,11 @@ model DemoDay {
   status            DemoDayStatus @default(draft)
   // Printed in the QR link so only people in the room can join as viewers.
   joinCode          String        @unique
+  // Secret code in the jury link. Never shown on the board or projector.
+  juryCode          String        @unique
   maxLikesPerViewer Int           @default(3)
+  // Judge guidance beside the criteria: goal, score bands, notes, key point (see Rubric in demo-day.rules.ts).
+  rubric            Json?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -165,10 +175,11 @@ model DemoDayPresenter {
   photoUrl  String? // overrides the project owner's avatar on the board
   pitchNote String? // one-line tagline shown on the board
 
-  students DemoDayPresenterStudent[]
-  likes    DemoDayLike[]
-  scores   DemoDayScore[]
-  onStage  DemoDay?                  @relation("OnStage")
+  students   DemoDayPresenterStudent[]
+  likes      DemoDayLike[]
+  scores     DemoDayScore[]
+  judgeNotes DemoDayJudgeNote[]
+  onStage    DemoDay?                  @relation("OnStage")
 
   @@unique([demoDayId, projectId])
   @@unique([demoDayId, position])
@@ -225,34 +236,64 @@ model DemoDayCriterion {
   @@unique([demoDayId, name])
 }
 
-// A jury member. No account; admins enter scores on their behalf.
+// A jury member. No account: added by an admin, or signed in via the jury link with a name.
 model DemoDayJudge {
-  id        String  @id @default(cuid())
+  id        String      @id @default(cuid())
   demoDayId String
-  demoDay   DemoDay @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
+  demoDay   DemoDay     @relation(fields: [demoDayId], references: [id], onDelete: Cascade)
   name      String
+  source    JudgeSource @default(admin)
 
-  scores DemoDayScore[]
+  scores   DemoDayScore[]
+  sessions DemoDayJudgeSession[]
+  notes    DemoDayJudgeNote[]
 
   @@unique([demoDayId, name])
 }
 
 // One judge's score for one presenter on one criterion.
 model DemoDayScore {
-  id          String           @id @default(cuid())
-  presenterId String
-  presenter   DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
-  judgeId     String
-  judge       DemoDayJudge     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
-  criterionId String
-  criterion   DemoDayCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
-  value       Decimal          @db.Decimal(5, 2)
-  note        String?
-  enteredById String
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id             String           @id @default(cuid())
+  presenterId    String
+  presenter      DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
+  judgeId        String
+  judge          DemoDayJudge     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  criterionId    String
+  criterion      DemoDayCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  value          Decimal          @db.Decimal(5, 2)
+  note           String?
+  // Admin user who typed it; null when the judge entered it themselves.
+  enteredById    String?
+  enteredByJudge Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@unique([presenterId, judgeId, criterionId])
+}
+
+// One signed-in device of a judge. Only the token's hash is stored.
+model DemoDayJudgeSession {
+  id         String       @id @default(cuid())
+  judgeId    String
+  judge      DemoDayJudge @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  tokenHash  String       @unique
+  createdAt  DateTime     @default(now())
+  lastSeenAt DateTime     @default(now())
+
+  @@index([judgeId])
+}
+
+// A judge's private comment on one presenter. Seen by that judge and admins only.
+model DemoDayJudgeNote {
+  id          String           @id @default(cuid())
+  judgeId     String
+  judge       DemoDayJudge     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  presenterId String
+  presenter   DemoDayPresenter @relation(fields: [presenterId], references: [id], onDelete: Cascade)
+  text        String
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([judgeId, presenterId])
 }
 
 // Written when results are published; the main leaderboard reads these.

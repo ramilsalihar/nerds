@@ -1,8 +1,33 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { criteriaProblem, isLineupEditable, isValidScore } from './demo-day.rules.js';
-import type { ReplaceCriteriaDto, UpsertScoreDto } from './dto/demo-day.dto.js';
+import {
+  DEFAULT_CRITERIA,
+  SCORE_MIN,
+  STANDARD_RUBRIC,
+  cleanRubric,
+  criteriaProblem,
+  isLineupEditable,
+  isValidScore,
+  rubricProblem,
+  type CriterionInput,
+  type Rubric,
+} from './demo-day.rules.js';
+import type { ReplaceCriteriaDto, RubricDto, UpsertScoreDto } from './dto/demo-day.dto.js';
+
+const asJson = (rubric: Rubric) => rubric as unknown as Prisma.InputJsonObject;
+
+// Stored JSON is trusted (we wrote it), but tolerate older or partial shapes.
+export function readRubric(value: Prisma.JsonValue | null): Rubric | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const v = value as Partial<Rubric>;
+  return {
+    goal: typeof v.goal === 'string' ? v.goal : null,
+    bands: Array.isArray(v.bands) ? v.bands : [],
+    notes: Array.isArray(v.notes) ? v.notes : [],
+    emphasis: typeof v.emphasis === 'string' ? v.emphasis : null,
+  };
+}
 
 @Injectable()
 export class DemoDayJuryService {
@@ -14,6 +39,7 @@ export class DemoDayJuryService {
       where: { id: demoDayId },
       select: {
         status: true,
+        rubric: true,
         criteria: { orderBy: { position: 'asc' } },
         judges: { orderBy: { name: 'asc' }, select: { id: true, name: true } },
         presenters: { orderBy: { position: 'asc' }, select: { id: true } },
@@ -27,6 +53,7 @@ export class DemoDayJuryService {
     });
 
     return {
+      rubric: readRubric(demoDay.rubric),
       criteria: demoDay.criteria,
       judges: demoDay.judges,
       scores: scores.map((s) => ({ ...s, value: Number(s.value) })),
@@ -44,10 +71,38 @@ export class DemoDayJuryService {
     const problem = criteriaProblem(dto.criteria);
     if (problem) throw new BadRequestException(problem);
 
+    await this.prisma.$transaction(this.criteriaWrites(demoDayId, dto.criteria));
+    return this.sheet(demoDayId);
+  }
+
+  // Goal, score bands, notes and key point. Display only, so editable while scoring.
+  async replaceRubric(demoDayId: string, dto: RubricDto) {
+    await this.assertEditable(demoDayId);
+    const rubric = cleanRubric(dto);
+    const problem = rubricProblem(rubric);
+    if (problem) throw new BadRequestException(problem);
+    await this.prisma.demoDay.update({ where: { id: demoDayId }, data: { rubric: asJson(rubric) } });
+    return this.sheet(demoDayId);
+  }
+
+  // Resets to the standard rubric. Criteria are replaced only while unlocked;
+  // once scores exist, just the guidance text is loaded and the criteria stay.
+  async loadStandardRubric(demoDayId: string) {
+    await this.assertEditable(demoDayId);
+    const scored = await this.prisma.demoDayScore.count({ where: { presenter: { demoDayId } } });
+    const criteria: CriterionInput[] = DEFAULT_CRITERIA.map((c) => ({ ...c, maxScore: 10 }));
     await this.prisma.$transaction([
+      ...(scored === 0 ? this.criteriaWrites(demoDayId, criteria) : []),
+      this.prisma.demoDay.update({ where: { id: demoDayId }, data: { rubric: asJson(STANDARD_RUBRIC) } }),
+    ]);
+    return this.sheet(demoDayId);
+  }
+
+  private criteriaWrites(demoDayId: string, criteria: CriterionInput[]) {
+    return [
       this.prisma.demoDayCriterion.deleteMany({ where: { demoDayId } }),
       this.prisma.demoDayCriterion.createMany({
-        data: dto.criteria.map((c, i) => ({
+        data: criteria.map((c, i) => ({
           demoDayId,
           name: c.name.trim(),
           description: c.description?.trim() || null,
@@ -56,8 +111,7 @@ export class DemoDayJuryService {
           position: i + 1,
         })),
       }),
-    ]);
-    return this.sheet(demoDayId);
+    ];
   }
 
   async addJudge(demoDayId: string, rawName: string) {
@@ -104,13 +158,13 @@ export class DemoDayJuryService {
       return { ...key, value: null };
     }
     if (!isValidScore(dto.value, criterion.maxScore)) {
-      throw new BadRequestException(`${criterion.name}: enter 0 to ${criterion.maxScore}, in steps of 0.5`);
+      throw new BadRequestException(`${criterion.name}: enter a whole number from ${SCORE_MIN} to ${criterion.maxScore}`);
     }
 
     const saved = await this.prisma.demoDayScore.upsert({
       where: { presenterId_judgeId_criterionId: key },
-      create: { ...key, value: dto.value, enteredById: adminId },
-      update: { value: dto.value, enteredById: adminId },
+      create: { ...key, value: dto.value, enteredById: adminId, enteredByJudge: false },
+      update: { value: dto.value, enteredById: adminId, enteredByJudge: false },
       select: { presenterId: true, judgeId: true, criterionId: true, value: true, updatedAt: true },
     });
     return { ...saved, value: Number(saved.value) };
