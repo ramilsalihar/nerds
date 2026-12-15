@@ -339,6 +339,49 @@
 .jury-edit__desc {
   grid-column: 1 / 4;
   font-size: 13px;
+  resize: vertical;
+}
+
+/* Rubric card */
+.rubric-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.rubric-edit textarea {
+  resize: vertical;
+}
+
+.rubric-edit__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rubric-band {
+  display: grid;
+  grid-template-columns: 28px 64px minmax(0, 1fr) 36px;
+  gap: 8px;
+  align-items: center;
+}
+
+.rubric-band__from {
+  font-size: 14px;
+  color: var(--label-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rubric-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 8px;
+  align-items: start;
 }
 
 .jury-edit__footer {
@@ -633,4 +676,63 @@
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+/* Jury link card */
+.jury-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.jury-link__url {
+  flex: 1 1 260px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.jury-link__qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.jury-link__qr svg {
+  background: #fff;
+  border-radius: var(--radius-md);
+}
+
+.jury-judges__done {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-orange-strong);
+}
+
+.jury-judges__done--all {
+  color: var(--color-green-strong);
+}
+
+.jury-cell-admin {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-orange-strong);
+  white-space: nowrap;
+}
+
+.jury-table__note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 260px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--label-secondary);
+  white-space: normal;
 }

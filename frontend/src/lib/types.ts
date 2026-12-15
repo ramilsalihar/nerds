@@ -130,6 +130,8 @@ export interface DemoDay {
   presenters: DemoDayPresenter[]
   // Admin-only fields.
   joinCode?: string
+  /** Secret code in the jury link. Admin only; never shown on the board. */
+  juryCode?: string
   criteria?: DemoDayCriterion[]
   allowedTransitions?: DemoDayStatus[]
 }
@@ -152,6 +154,11 @@ export interface DemoDayViewerRow {
 export interface DemoDayJudge {
   id: string
   name: string
+  /** admin = added on the Jury tab; link = signed in through the jury link. */
+  source: 'admin' | 'link'
+  /** Devices signed in through the jury link right now. */
+  devices: number
+  lastSeenAt: string | null
 }
 
 export interface DemoDayScore {
@@ -159,13 +166,33 @@ export interface DemoDayScore {
   judgeId: string
   criterionId: string
   value: number
+  /** True when the judge entered it on the jury page; false when an admin typed it. */
+  enteredByJudge?: boolean
   updatedAt: string
 }
 
+/** One row of the score scale, e.g. 7–8 "Хороший, убедительный результат". */
+export interface DemoDayRubricBand {
+  from: number
+  to: number
+  label: string
+}
+
+/** Guidance shown to judges beside the criteria. Display only; totals don't use it. */
+export interface DemoDayRubric {
+  goal: string | null
+  bands: DemoDayRubricBand[]
+  notes: string[]
+  emphasis: string | null
+}
+
 export interface DemoDayJurySheet {
+  rubric: DemoDayRubric | null
   criteria: DemoDayCriterion[]
   judges: DemoDayJudge[]
   scores: DemoDayScore[]
+  /** Judges' private comments, one per judge per team. Admin only. */
+  notes: { judgeId: string; presenterId: string; text: string }[]
   criteriaLocked: boolean
   scoresLocked: boolean
 }
@@ -205,4 +232,18 @@ export interface DemoDayResults {
   judges?: DemoDayJudge[]
   scores?: Omit<DemoDayScore, 'updatedAt'>[]
   incompleteCount?: number
+}
+
+/** GET /demo-days/:id/jury/me: what one judge sees on the jury page. */
+export interface DemoDayJudgeSheet {
+  judge: { id: string; name: string }
+  demoDay: Pick<DemoDay, 'id' | 'title' | 'date' | 'location' | 'status' | 'currentPresenterId'>
+  rubric: DemoDayRubric | null
+  criteria: Pick<DemoDayCriterion, 'id' | 'name' | 'description' | 'weight' | 'maxScore'>[]
+  presenters: DemoDayPresenter[]
+  /** This judge's own scores only. */
+  scores: { presenterId: string; criterionId: string; value: number }[]
+  notes: { presenterId: string; text: string }[]
+  /** False once results are published: the sheet is read-only. */
+  editable: boolean
 }

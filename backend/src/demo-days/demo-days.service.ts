@@ -6,7 +6,9 @@ import {
   DEFAULT_CRITERIA,
   allowedTransitions,
   canTransition,
+  STANDARD_RUBRIC,
   generateJoinCode,
+  generateJuryCode,
   isLikeCapEditable,
   isLineupEditable,
   isPermutationOf,
@@ -68,17 +70,19 @@ export class DemoDaysService {
       throw new NotFoundException('Demo day not found');
     }
 
-    const { joinCode, criteria, presenters, ...rest } = demoDay;
+    // juryCode and rubric stay server-side here: the jury page has its own endpoints.
+    // The rubric goes to admins through the jury sheet and to judges through the jury page.
+    const { joinCode, juryCode, rubric: _rubric, criteria, presenters, ...rest } = demoDay;
     return {
       ...rest,
       presenters: presenters.map(toPresenterView),
       // The join code gates viewer sign-up, so only admins (who show the QR) get it.
-      ...(admin ? { joinCode, criteria, allowedTransitions: allowedTransitions(demoDay.status) } : {}),
+      ...(admin ? { joinCode, juryCode, criteria, allowedTransitions: allowedTransitions(demoDay.status) } : {}),
     };
   }
 
   async create(dto: CreateDemoDayDto) {
-    const demoDay = await this.withFreshJoinCode((joinCode) =>
+    const demoDay = await this.withFreshCodes((joinCode) =>
       this.prisma.demoDay.create({
         data: {
           title: dto.title.trim(),
@@ -86,6 +90,8 @@ export class DemoDaysService {
           location: dto.location?.trim() || null,
           description: dto.description?.trim() || null,
           joinCode,
+          juryCode: generateJuryCode(),
+          rubric: STANDARD_RUBRIC as unknown as Prisma.InputJsonObject,
           criteria: {
             create: DEFAULT_CRITERIA.map((c, i) => ({ ...c, position: i + 1 })),
           },
@@ -123,7 +129,11 @@ export class DemoDaysService {
       const incomplete = await this.results.incompleteCount(id);
       if (incomplete > 0) {
         const who = incomplete === 1 ? '1 presenter is' : `${incomplete} presenters are`;
-        throw new ConflictException(`${who} missing jury scores.`);
+        // A judge who signed in twice under different spellings leaves an empty
+        // twin that makes every team incomplete; point the admin at the fix.
+        const idle = await this.prisma.demoDayJudge.count({ where: { demoDayId: id, scores: { none: {} } } });
+        const hint = idle === 0 ? '' : ` ${idle === 1 ? '1 judge has' : `${idle} judges have`} no scores yet: remove or merge them in the Jury tab if they're duplicates.`;
+        throw new ConflictException(`${who} missing jury scores.${hint}`);
       }
     }
     // Publishing writes the awards (leaderboard bonus); unpublishing deletes them.
@@ -153,7 +163,20 @@ export class DemoDaysService {
 
   async regenerateJoinCode(id: string) {
     await this.assertExists(id);
-    await this.withFreshJoinCode((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
+    await this.withFreshCodes((joinCode) => this.prisma.demoDay.update({ where: { id }, data: { joinCode } }));
+    return this.findOne(id, { role: Role.admin });
+  }
+
+  // A new jury link. Every judge device is signed out; judges keep their scores
+  // and get back in with the new link and the same name.
+  async regenerateJuryCode(id: string) {
+    await this.assertExists(id);
+    await this.withFreshCodes(() =>
+      this.prisma.$transaction([
+        this.prisma.demoDay.update({ where: { id }, data: { juryCode: generateJuryCode() } }),
+        this.prisma.demoDayJudgeSession.deleteMany({ where: { judge: { demoDayId: id } } }),
+      ]),
+    );
     return this.findOne(id, { role: Role.admin });
   }
 
@@ -253,8 +276,9 @@ export class DemoDaysService {
     ]);
   }
 
-  // Join codes are random; retry on the rare unique collision.
-  private async withFreshJoinCode<T>(write: (joinCode: string) => Promise<T>): Promise<T> {
+  // Join and jury codes are random; retry on the rare unique collision.
+  // write() must draw any jury code itself, so each attempt gets a new one.
+  private async withFreshCodes<T>(write: (joinCode: string) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await write(generateJoinCode());
@@ -262,7 +286,7 @@ export class DemoDaysService {
         const collision =
           err instanceof Prisma.PrismaClientKnownRequestError &&
           err.code === 'P2002' &&
-          JSON.stringify(err.meta ?? {}).includes('joinCode');
+          /joinCode|juryCode/.test(JSON.stringify(err.meta ?? {}));
         if (!collision || attempt >= 4) throw err;
       }
     }

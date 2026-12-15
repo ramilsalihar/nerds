@@ -14,6 +14,7 @@ import { NotFound } from './pages/NotFound'
 import { DemoDaysAdmin } from './pages/DemoDaysAdmin'
 import { DemoDayBoard } from './pages/DemoDayBoard'
 import { DemoDayLike } from './pages/DemoDayLike'
+import { DemoDayJudge } from './pages/DemoDayJudge'
 import { DemoDayEditor } from './pages/DemoDayEditor'
 import { DemoDayResults } from './pages/DemoDayResults'
 import { DemoDayPodium } from './pages/DemoDayPodium'
@@ -24,6 +25,9 @@ export default function App() {
     <Routes>
       {/* Viewers land here from the QR code on their phones: no sidebar or top bar. */}
       <Route path="/demo-day/:id/like" element={<DemoDayLike />} />
+      {/* Judges score from their own phones or laptops: no app chrome, Russian interface. */}
+      <Route path="/demo-day/:id/jury" element={<DemoDayJudge />} />
+      <Route path="/demo-day/:id/jury/:presenterId" element={<DemoDayJudge />} />
       {/* Projector reveal: full screen, no app chrome. */}
       <Route
         path="/demo-day/:id/podium"

@@ -7,7 +7,7 @@ import { relativeTime } from '../lib/format'
 import { formatDemoDayDate, isBackward, stageOf, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerRow, Project, Student } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
-import { JuryTab, ScoresTab } from './DemoDayJury'
+import { JuryTab, ScoresTab } from './DemoDayJuryAdmin'
 import './DemoDayAdmin.css'
 
 type Tab = 'details' | 'presenters' | 'jury' | 'scores' | 'viewers'
@@ -82,7 +82,7 @@ export function DemoDayEditor() {
 
       {tab === 'details' && <DetailsTab demoDay={demoDay} onChange={setDemoDay} />}
       {tab === 'presenters' && <PresentersTab demoDay={demoDay} onChange={setDemoDay} />}
-      {tab === 'jury' && <JuryTab demoDay={demoDay} />}
+      {tab === 'jury' && <JuryTab demoDay={demoDay} onDemoDayChange={setDemoDay} />}
       {tab === 'scores' && <ScoresTab demoDay={demoDay} />}
       {tab === 'viewers' && <ViewersTab demoDay={demoDay} />}
     </div>
