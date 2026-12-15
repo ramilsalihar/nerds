@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, DashboardSkeleton, PillFilter, ProjectCard } from '../components'
+import { Card, DashboardSkeleton, DemoDayAwards, PillFilter, ProjectCard } from '../components'
 import { api } from '../lib/api'
 import { tileFor } from '../lib/color'
 import type { Project, ProjectType } from '../lib/types'
@@ -187,6 +187,11 @@ function PodiumSpot({
           >
             by {project.student.name}
           </p>
+        )}
+        {project.demoDayAwards && project.demoDayAwards.length > 0 && (
+          <div className="podium__awards">
+            <DemoDayAwards awards={project.demoDayAwards} compact />
+          </div>
         )}
         <p className="podium__score">
           {metricVal} {metricLabel.toLowerCase()}

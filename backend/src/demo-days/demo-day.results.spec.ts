@@ -1,4 +1,4 @@
-import { competitionRanks, juryPodium, rankJury, rankLikes, viewersChoiceWinners, type RankCriterion, type RankScore } from './demo-day.results.js';
+import { awardsFromResults, competitionRanks, juryPodium, rankJury, rankLikes, viewersChoiceWinners, type RankCriterion, type RankScore } from './demo-day.results.js';
 
 const criteria: RankCriterion[] = [
   { id: 'product', weight: 50, maxScore: 10 },
@@ -123,5 +123,47 @@ describe('rankLikes / viewersChoiceWinners', () => {
 
   it('has no winner when nobody liked anything', () => {
     expect(viewersChoiceWinners(rankLikes(['a', 'b'], new Map()))).toEqual([]);
+  });
+});
+
+describe('awardsFromResults', () => {
+  const points = { jury_first: 30, jury_second: 20, jury_third: 10, viewers_choice: 15 };
+  const projectOf = new Map(['a', 'b', 'c', 'd'].map((id) => [id, `project-${id}`]));
+  const jury = rankJury(
+    ['a', 'b', 'c', 'd'],
+    criteria,
+    1,
+    scores({ a: { j1: [10, 10, 5] }, b: { j1: [8, 8, 4] }, c: { j1: [6, 6, 3] }, d: { j1: [4, 4, 2] } }),
+  );
+
+  it('gives jury 1st–3rd and Viewer\'s Choice, with point values copied in', () => {
+    const awards = awardsFromResults(jury, rankLikes(['a', 'b', 'c', 'd'], new Map([['d', 9]])), projectOf, points);
+    expect(awards).toEqual([
+      { projectId: 'project-a', kind: 'jury_first', points: 30 },
+      { projectId: 'project-b', kind: 'jury_second', points: 20 },
+      { projectId: 'project-c', kind: 'jury_third', points: 10 },
+      { projectId: 'project-d', kind: 'viewers_choice', points: 15 },
+    ]);
+  });
+
+  it('lets one project win jury and Viewer\'s Choice', () => {
+    const awards = awardsFromResults(jury, rankLikes(['a', 'b'], new Map([['a', 4]])), projectOf, points);
+    expect(awards.filter((a) => a.projectId === 'project-a').map((a) => a.kind)).toEqual(['jury_first', 'viewers_choice']);
+  });
+
+  it('gives every tied project the award', () => {
+    const tied = rankJury(['a', 'b', 'c'], criteria, 1, scores({ a: { j1: [9, 9, 4] }, b: { j1: [9, 9, 4] }, c: { j1: [5, 5, 2] } }));
+    const likes = rankLikes(['a', 'b', 'c'], new Map([['b', 3], ['c', 3]]));
+    expect(awardsFromResults(tied, likes, projectOf, points).map((a) => [a.projectId, a.kind])).toEqual([
+      ['project-a', 'jury_first'],
+      ['project-b', 'jury_first'],
+      ['project-c', 'jury_third'],
+      ['project-b', 'viewers_choice'],
+      ['project-c', 'viewers_choice'],
+    ]);
+  });
+
+  it('gives nothing when nobody scored or liked', () => {
+    expect(awardsFromResults(rankJury(['a'], criteria, 1, []), rankLikes(['a'], new Map()), projectOf, points)).toEqual([]);
   });
 });

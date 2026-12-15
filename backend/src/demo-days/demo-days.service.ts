@@ -126,12 +126,17 @@ export class DemoDaysService {
         throw new ConflictException(`${who} missing jury scores.`);
       }
     }
-    // Moving into or out of results_published will write/delete awards (Phase 6).
-    // Pitches are over once results are out, so nobody stays "on stage".
-    await this.prisma.demoDay.update({
-      where: { id },
-      data: { status, ...(status === DemoDayStatus.results_published ? { currentPresenterId: null } : {}) },
-    });
+    // Publishing writes the awards (leaderboard bonus); unpublishing deletes them.
+    // Both happen in the same transaction as the status change.
+    const publishing = status === DemoDayStatus.results_published;
+    const unpublishing = demoDay.status === DemoDayStatus.results_published && !publishing;
+    const awards = publishing ? await this.results.awardsFor(id) : [];
+    await this.prisma.$transaction([
+      ...(publishing || unpublishing ? [this.prisma.demoDayAward.deleteMany({ where: { demoDayId: id } })] : []),
+      ...(awards.length ? [this.prisma.demoDayAward.createMany({ data: awards.map((a) => ({ ...a, demoDayId: id })) })] : []),
+      // Pitches are over once results are out, so nobody stays "on stage".
+      this.prisma.demoDay.update({ where: { id }, data: { status, ...(publishing ? { currentPresenterId: null } : {}) } }),
+    ]);
     return this.findOne(id, { role: Role.admin });
   }
 

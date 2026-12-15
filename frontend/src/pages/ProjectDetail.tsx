@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Button, Card, ImageGallery, ProjectDetailSkeleton, ShareButton, ShareCard, Textarea } from '../components'
+import { Button, Card, DemoDayAwards, ImageGallery, ProjectDetailSkeleton, ShareButton, ShareCard, Textarea } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { relativeTime } from '../lib/format'
@@ -84,6 +84,11 @@ export function ProjectDetail() {
               by <Link to={`/students/${project.student.id}`}>{project.student.name}</Link>
             </p>
           )}
+          {project.demoDayAwards && project.demoDayAwards.length > 0 && (
+            <div className="project-detail__awards">
+              <DemoDayAwards awards={project.demoDayAwards} />
+            </div>
+          )}
           <p className="project-detail__description">{project.description}</p>
           <div className="project-detail__links">
             {project.repoUrl && (
@@ -113,6 +118,9 @@ export function ProjectDetail() {
             <Metric label="Revenue" value={`$${Number(project.revenueAmount).toLocaleString()}`} />
             <Metric label="Likes" value={project.likeCount} />
           </div>
+          {!!project.demoDayBonus && (
+            <p className="project-detail__meta project-detail__bonus">Score includes +{project.demoDayBonus} from Demo Day awards.</p>
+          )}
         </Card>
 
         <Card>

@@ -1,0 +1,47 @@
+.dd-awards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dd-awards__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  color: var(--label-primary);
+  background: color-mix(in srgb, #f5b400 20%, var(--bg-grouped-secondary));
+}
+
+.dd-awards--compact .dd-awards__badge {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.dd-awards__badge--jury_second {
+  background: color-mix(in srgb, #a8b0bd 26%, var(--bg-grouped-secondary));
+}
+
+.dd-awards__badge--jury_third {
+  background: color-mix(in srgb, #c47f45 22%, var(--bg-grouped-secondary));
+}
+
+.dd-awards__badge--viewers_choice {
+  background: color-mix(in srgb, var(--color-pink, #e5487a) 16%, var(--bg-grouped-secondary));
+}
+
+a.dd-awards__badge:hover {
+  text-decoration: underline;
+}
+
+.dd-awards__points {
+  margin-left: 2px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
+}

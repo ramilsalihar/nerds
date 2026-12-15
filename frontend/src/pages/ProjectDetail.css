@@ -251,3 +251,11 @@
     line-height: 1.6;
   }
 }
+
+.project-detail__awards {
+  margin: 8px 0 4px;
+}
+
+.project-detail__bonus {
+  margin: 12px 0 0;
+}

@@ -26,7 +26,7 @@ const FORWARD: Record<DemoDayStatus, { action: string; confirm: string }> = {
   voting_closed: { action: 'Close voting', confirm: 'Close viewer voting? Viewers can no longer add or remove likes.' },
   results_published: {
     action: 'Publish results',
-    confirm: 'Publish the results? Rankings become public and jury scores lock.',
+    confirm: 'Publish the results? Rankings become public, jury scores lock, and the jury top 3 and Viewer\'s Choice get their leaderboard bonus.',
   },
 }
 
@@ -36,7 +36,7 @@ const BACKWARD: Partial<Record<DemoDayStatus, { action: string; confirm: string 
   voting_open: { action: 'Reopen voting', confirm: 'Reopen viewer voting?' },
   voting_closed: {
     action: 'Unpublish results',
-    confirm: 'Hide the results again? Jury scores unlock.',
+    confirm: 'Hide the results again? Jury scores unlock and the leaderboard bonus is removed until you publish again.',
   },
 }
 

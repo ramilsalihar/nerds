@@ -1,6 +1,6 @@
 # Demo Day — Plan
 
-Status: **Phases 1–5 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page), plus **On stage** tracking. Phases 6–8 planned. This doc is the plan we implement from, phase by phase.
+Status: **Phases 1–6 built** (schema, admin CRUD, public board + QR, guest likes, jury criteria + judges + score entry, results page, leaderboard bonus + award badges), plus **On stage** tracking. Phases 7–8 planned. This doc is the plan we implement from, phase by phase.
 
 ## 1. Goal
 
@@ -390,7 +390,7 @@ Three columns for the jury top 3: 2nd on the left, 1st in the middle (tallest), 
 
 Demo-day results add bonus points to the project's main leaderboard score.
 
-**Bonus points** (constants next to `SCORE_WEIGHTS` in `projects.service.ts`, tune there):
+**Bonus points** (`DEMO_DAY_AWARD_POINTS` next to `SCORE_WEIGHTS` in `backend/src/projects/score.ts`, tune there):
 
 | Award | Points |
 |---|---|
@@ -409,7 +409,9 @@ For scale: today `deployed` is worth 15 and each like 2, so a jury win is a stro
 - A project can earn several awards (e.g. jury 1st + Viewer's Choice = +45) and awards from several demo days. They add up.
 - `scoreOf` gains a `demoDayBonus` input: the sum of the project's award points. `findAll` / `findOne` load it with a grouped query on `DemoDayAward`, so ranking stays one pass.
 - Project cards and the project page show award badges ("🏆 Demo Day Dec 2026 — 1st", "❤️ Viewer's Choice") so the score jump is explained.
-- Existing leaderboard tests get new cases: bonus applied, multiple awards stack, no awards = unchanged score.
+- Leaderboard scoring moved from `projects.service.ts` to `projects/score.ts` with its first unit tests: bonus applied, multiple awards stack, no awards = unchanged score, stored points win over current constants.
+- Awards are computed by `awardsFromResults` (pure, in `demo-day.results.ts`) and written in the same transaction as the status change; republishing replaces them.
+- Badges: compact on project cards and the dashboard podium ("🏆 Demo Day 1st", "❤️ Viewer's Choice", tooltip with event and points); full on the project page, linking to that demo day's results, plus "Score includes +N from Demo Day awards".
 
 ## 10. API
 

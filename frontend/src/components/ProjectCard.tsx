@@ -3,6 +3,7 @@ import { tileFor } from '../lib/color'
 import { relativeTime } from '../lib/format'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Project } from '../lib/types'
+import { DemoDayAwards } from './DemoDayAwards'
 import './ProjectCard.css'
 
 interface ProjectCardProps {
@@ -41,6 +42,11 @@ export function ProjectCard({ project, highlightLabel, highlightValue }: Project
         >
           by {project.student.name}
         </p>
+      )}
+      {project.demoDayAwards && project.demoDayAwards.length > 0 && (
+        <div className="project-card__awards">
+          <DemoDayAwards awards={project.demoDayAwards} compact />
+        </div>
       )}
       {highlightLabel && (
         <p className="project-card__headline">
