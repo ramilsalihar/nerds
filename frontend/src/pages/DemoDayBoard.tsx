@@ -53,6 +53,16 @@ export function DemoDayBoard() {
     }
   }, [path, token, attempt])
 
+  // Nobody touches the projector during pitches, so when the stage moves on,
+  // bring the "On stage" and "Up next" cards into view. Keyed on the team (and
+  // full screen, which swaps the scroll container) so polling never re-scrolls.
+  const nowId = demoDay && demoDay.status !== 'results_published' ? demoDay.currentPresenterId : null
+  useEffect(() => {
+    if (!nowId) return
+    const frame = requestAnimationFrame(() => revealStage(isFullscreen ? boardRef.current : null))
+    return () => cancelAnimationFrame(frame)
+  }, [nowId, isFullscreen])
+
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen()
     else boardRef.current?.requestFullscreen()
@@ -245,6 +255,27 @@ function QrOverlay({ url, code, onClose }: { url: string; code: string; onClose:
       </div>
     </div>
   )
+}
+
+const STAGE_MARGIN = 24
+
+// Shows the on-stage card and the one after it while keeping as much of the
+// top of the board (now presenting, QR code) in view as fits: scroll just far
+// enough for the cards' bottom edge, never past the on-stage card's top edge.
+// `container` is the full-screen board; otherwise the page itself scrolls.
+function revealStage(container: HTMLElement | null) {
+  const cards = [document.querySelector('.presenter-card--now'), document.querySelector('.presenter-card--next')].filter((el): el is Element => !!el)
+  if (cards.length === 0) return
+  const view = container ? container.getBoundingClientRect() : { top: 0, bottom: window.innerHeight }
+  const scrolled = container ? container.scrollTop : window.scrollY
+  // Card edges measured from the top of the scrollable content.
+  const top = Math.min(...cards.map((el) => el.getBoundingClientRect().top)) - view.top + scrolled
+  const bottom = Math.max(...cards.map((el) => el.getBoundingClientRect().bottom)) - view.top + scrolled
+  const height = view.bottom - view.top
+  const target = Math.max(0, Math.min(bottom + STAGE_MARGIN - height, top - STAGE_MARGIN))
+  if (Math.abs(target - scrolled) < 2) return
+  const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  ;(container ?? window).scrollTo({ top: target, behavior })
 }
 
 function useFullscreen() {
