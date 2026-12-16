@@ -511,6 +511,11 @@ function ScoreSheet({ sheet, presenter, valueOf, pending, saving, failedCount, o
           {presenter.id === demoDay.currentPresenterId && <span className="jury-sheet__now">Сейчас выступает</span>}
           <h1 className="jury-page__title">{presenter.project.title}</h1>
           <p className="jury-page__muted">{presenterName(presenter)}</p>
+          {presenter.project.deckUrl && (
+            <a className="jury-sheet__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
+              Открыть презентацию (PDF) ↗
+            </a>
+          )}
         </div>
       </header>
 

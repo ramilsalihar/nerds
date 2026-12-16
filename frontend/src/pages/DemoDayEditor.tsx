@@ -490,6 +490,13 @@ function PresenterRow({ presenter, students, locked, busy, isFirst, isLast, onMo
           <span className="presenter-row__title">{presenter.project.title}</span>
           <span className="presenter-row__students">{presenter.students.map((s) => s.name).join(', ')}</span>
           {presenter.pitchNote && <span className="presenter-row__pitch">“{presenter.pitchNote}”</span>}
+          {presenter.project.deckUrl ? (
+            <a className="presenter-row__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
+              Pitch deck ↗
+            </a>
+          ) : (
+            <span className="presenter-row__deck presenter-row__deck--missing">No deck yet</span>
+          )}
         </div>
         {!locked && (
           <div className="presenter-row__actions">

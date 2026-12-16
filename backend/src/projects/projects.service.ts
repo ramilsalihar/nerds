@@ -129,6 +129,7 @@ export class ProjectsService {
     const dto = withoutAdminOnlyFields(input, user);
     const studentId = user.role === Role.admin ? dto.studentId : user.id;
     if (!studentId) throw new BadRequestException('studentId is required');
+    this.assertDeckUrl(dto.deckUrl);
 
     return this.prisma.project.create({
       data: {
@@ -139,6 +140,7 @@ export class ProjectsService {
         liveUrl: dto.liveUrl,
         videoUrl: dto.videoUrl,
         imageUrls: dto.imageUrls ?? [],
+        deckUrl: dto.deckUrl ?? null,
         type: dto.type ?? ProjectType.startup,
         deployed: dto.deployed ?? false,
         usersCount: dto.usersCount ?? 0,
@@ -152,6 +154,7 @@ export class ProjectsService {
     const project = await this.assertExists(id);
     this.assertOwnership(project, user);
     const dto = withoutAdminOnlyFields(input, user);
+    this.assertDeckUrl(dto.deckUrl);
     const updated = await this.prisma.project.update({
       where: { id },
       data: dto,
@@ -160,6 +163,9 @@ export class ProjectsService {
     if (dto.imageUrls) {
       const kept = new Set(dto.imageUrls);
       await this.uploads.deleteImages(project.imageUrls.filter((url) => !kept.has(url)));
+    }
+    if (dto.deckUrl !== undefined && project.deckUrl && project.deckUrl !== dto.deckUrl) {
+      await this.uploads.deleteImages([project.deckUrl]);
     }
     return updated;
   }
@@ -172,8 +178,15 @@ export class ProjectsService {
       this.prisma.like.deleteMany({ where: { projectId: id } }),
       this.prisma.project.delete({ where: { id } }),
     ]);
-    await this.uploads.deleteImages(project.imageUrls);
+    await this.uploads.deleteImages(project.deckUrl ? [...project.imageUrls, project.deckUrl] : project.imageUrls);
     return { id };
+  }
+
+  // Decks must be PDFs uploaded through /uploads/deck, never an arbitrary link.
+  private assertDeckUrl(deckUrl: string | null | undefined) {
+    if (deckUrl && !this.uploads.isOurDeckUrl(deckUrl)) {
+      throw new BadRequestException('Upload the pitch deck as a PDF file.');
+    }
   }
 
   private assertOwnership(project: { studentId: string }, user: AuthenticatedUser) {

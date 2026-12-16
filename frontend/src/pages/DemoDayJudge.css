@@ -506,3 +506,12 @@
   background: var(--brand-primary);
   color: #fff;
 }
+
+.jury-sheet__deck {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 590;
+  color: var(--brand-primary);
+  text-decoration: none;
+}

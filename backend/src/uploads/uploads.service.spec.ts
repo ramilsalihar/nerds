@@ -1,4 +1,4 @@
-import { detectImageKind, publicIdFromUrl } from './uploads.service.js';
+import { detectImageKind, isPdf, publicIdFromUrl } from './uploads.service.js';
 
 describe('detectImageKind', () => {
   it('recognizes JPEG, PNG and WebP by magic bytes', () => {
@@ -24,11 +24,28 @@ describe('publicIdFromUrl', () => {
     expect(publicIdFromUrl('https://res.cloudinary.com/demo/image/upload/nerds/projects/abc123.webp', cloud)).toBe('nerds/projects/abc123');
   });
 
+  it('also recognizes our deck folder', () => {
+    expect(publicIdFromUrl('https://res.cloudinary.com/demo/image/upload/v1732000000/nerds/decks/deck1.pdf', cloud)).toBe('nerds/decks/deck1');
+  });
+
   it('ignores URLs we do not own', () => {
     expect(publicIdFromUrl('https://i.imgur.com/abc.png', cloud)).toBeNull();
     expect(publicIdFromUrl('https://res.cloudinary.com/other/image/upload/v1/nerds/projects/abc.webp', cloud)).toBeNull();
     expect(publicIdFromUrl('https://res.cloudinary.com/demo/image/upload/v1/someone-else/abc.webp', cloud)).toBeNull();
     expect(publicIdFromUrl('not a url', cloud)).toBeNull();
     expect(publicIdFromUrl('https://res.cloudinary.com/demo/image/upload/v1/nerds/projects/abc.webp', undefined)).toBeNull();
+  });
+});
+
+describe('isPdf', () => {
+  it('accepts files starting with the PDF header', () => {
+    expect(isPdf(Buffer.from('%PDF-1.7\n%\xe2\xe3', 'binary'))).toBe(true);
+  });
+
+  it('rejects anything else, whatever its name or mimetype', () => {
+    expect(isPdf(Buffer.from('PK\x03\x04', 'binary'))).toBe(false); // .pptx / .zip
+    expect(isPdf(Buffer.from('<html>%PDF-'))).toBe(false);
+    expect(isPdf(Buffer.from('%PDF'))).toBe(false);
+    expect(isPdf(Buffer.alloc(0))).toBe(false);
   });
 });

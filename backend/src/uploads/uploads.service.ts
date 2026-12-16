@@ -6,7 +6,11 @@ import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
 // (cloudinary://<api_key>:<api_secret>@<cloud_name>), which the SDK reads on import.
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+// Cloudinary's free plan caps a single image-type upload (PDFs included) at 10 MB.
+export const MAX_DECK_BYTES = 10 * 1024 * 1024;
 const FOLDER = 'nerds/projects';
+export const DECK_FOLDER = 'nerds/decks';
+const OUR_FOLDERS = [FOLDER, DECK_FOLDER];
 const MAX_DIMENSION = 1600;
 
 // Generous for ~20 students; stops a runaway script from burning the free tier.
@@ -23,7 +27,12 @@ export function detectImageKind(buf: Buffer): ImageKind | null {
   return null;
 }
 
-// Cloudinary public_id for an image we uploaded, or null for any other URL.
+// A PDF starts with "%PDF-"; check the bytes rather than the client's mimetype.
+export function isPdf(buf: Buffer): boolean {
+  return buf.length >= 5 && buf.toString('ascii', 0, 5) === '%PDF-';
+}
+
+// Cloudinary public_id for a file we uploaded (images or decks), or null for any other URL.
 export function publicIdFromUrl(url: string, cloudName: string | undefined): string | null {
   if (!cloudName) return null;
   let parsed: URL;
@@ -36,7 +45,7 @@ export function publicIdFromUrl(url: string, cloudName: string | undefined): str
   const prefix = `/${cloudName}/image/upload/`;
   if (!parsed.pathname.startsWith(prefix)) return null;
   const rest = parsed.pathname.slice(prefix.length).replace(/^v\d+\//, '');
-  if (!rest.startsWith(`${FOLDER}/`)) return null;
+  if (!OUR_FOLDERS.some((folder) => rest.startsWith(`${folder}/`))) return null;
   return rest.replace(/\.[a-z0-9]+$/i, '');
 }
 
@@ -73,6 +82,36 @@ export class UploadsService {
     });
 
     return { url: result.secure_url };
+  }
+
+  // True only for a PDF deck we uploaded, so a project can't point its deck anywhere else.
+  isOurDeckUrl(url: string): boolean {
+    const id = publicIdFromUrl(url, this.cloudName);
+    return !!id && id.startsWith(`${DECK_FOLDER}/`) && /\.pdf$/i.test(new URL(url).pathname);
+  }
+
+  async uploadDeck(file: Express.Multer.File | undefined, userId: string): Promise<{ url: string }> {
+    if (!this.cloudName) throw new ServiceUnavailableException('Uploads are not configured on this server.');
+    if (!file) throw new BadRequestException('No file uploaded (expected form field "file").');
+    if (!isPdf(file.buffer)) throw new BadRequestException('Only PDF files are allowed.');
+    this.checkRateLimit(userId);
+
+    // Image type, not raw: browsers then open the PDF inline instead of downloading it.
+    // Free Cloudinary plans need "Allow delivery of PDF and ZIP files" turned on.
+    const result = await this.streamUpload(file.buffer, { folder: DECK_FOLDER, resource_type: 'image', format: 'pdf' }).catch((err: unknown) => {
+      this.logger.error(`Cloudinary deck upload failed: ${String(err)}`);
+      throw new ServiceUnavailableException('Deck upload failed. Please try again.');
+    });
+    return { url: result.secure_url };
+  }
+
+  private streamUpload(buffer: Buffer, options: Record<string, unknown>): Promise<UploadApiResponse> {
+    return new Promise<UploadApiResponse>((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(options, (error, res) =>
+        error || !res ? reject(error ?? new Error('Empty upload response')) : resolve(res),
+      );
+      stream.end(buffer);
+    });
   }
 
   // Delete images we host; URLs pointing anywhere else are ignored. Never throws.

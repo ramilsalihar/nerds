@@ -28,6 +28,11 @@ export function PresenterCard({ presenter, stage }: { presenter: DemoDayPresente
           <Link to={`/projects/${presenter.project.id}`}>{presenter.project.title}</Link>
         </h3>
         {presenter.pitchNote && <p className="presenter-card__pitch" title={presenter.pitchNote}>{presenter.pitchNote}</p>}
+        {presenter.project.deckUrl && (
+          <a className="presenter-card__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
+            Pitch deck ↗
+          </a>
+        )}
       </div>
     </article>
   )

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from './Button'
+import { DeckUploadField } from './DeckUploadField'
 import { ImageUploadField } from './ImageUploadField'
 import { Switch } from './Switch'
 import { TextField } from './TextField'
@@ -30,6 +31,8 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
   const [videoUrl, setVideoUrl] = useState(project?.videoUrl ?? '')
   const [imageUrls, setImageUrls] = useState<string[]>(project?.imageUrls ?? [])
   const [imagesBusy, setImagesBusy] = useState(false)
+  const [deckUrl, setDeckUrl] = useState<string | null>(project?.deckUrl ?? null)
+  const [deckBusy, setDeckBusy] = useState(false)
   const [type, setType] = useState<ProjectType>(project?.type ?? 'startup')
   const [deployed, setDeployed] = useState(project?.deployed ?? false)
   const [usersCount, setUsersCount] = useState(String(project?.usersCount ?? 0))
@@ -50,6 +53,8 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
         liveUrl: liveUrl || undefined,
         videoUrl: videoUrl || undefined,
         imageUrls,
+        // null tells the API to remove a deck the project had.
+        deckUrl: isEdit ? deckUrl : (deckUrl ?? undefined),
         type,
         usersCount: Number(usersCount),
         revenueAmount: Number(revenueAmount),
@@ -67,6 +72,7 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
         setLiveUrl('')
         setVideoUrl('')
         setImageUrls([])
+        setDeckUrl(null)
         setType('startup')
         setDeployed(false)
         setUsersCount('0')
@@ -127,6 +133,7 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
         onChange={(e) => setVideoUrl(e.target.value)}
       />
       <ImageUploadField firstImageIsPreview value={imageUrls} onChange={setImageUrls} max={8} onBusyChange={setImagesBusy} />
+      <DeckUploadField value={deckUrl} onChange={setDeckUrl} onBusyChange={setDeckBusy} />
       {isAdmin && (
         <div className="project-form__field project-form__field--inline">
           <label className="project-form__label" htmlFor="deployed">
@@ -163,7 +170,7 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
       )}
       {error && <p className="project-form__error">{error}</p>}
       <div className="project-form__actions">
-        <Button type="submit" variant="filled" disabled={submitting || imagesBusy || !studentId}>
+        <Button type="submit" variant="filled" disabled={submitting || imagesBusy || deckBusy || !studentId}>
           {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Create project'}
         </Button>
         {onCancel && (

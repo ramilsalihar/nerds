@@ -106,6 +106,28 @@
   text-decoration: none;
 }
 
+.project-detail__deck {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 280px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 590;
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.project-detail__deck img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--separator);
+  background: var(--bg-grouped-secondary);
+}
+
 .project-detail__section-title {
   font-family: var(--font-sans);
   font-size: 16px;
