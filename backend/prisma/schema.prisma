@@ -65,6 +65,7 @@ model Project {
   liveUrl     String?
   videoUrl    String?
   imageUrls   String[]    @default([])
+  deckUrl     String? // pitch deck PDF hosted on our Cloudinary
   type        ProjectType @default(startup)
   deployed    Boolean     @default(false)
 

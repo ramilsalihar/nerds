@@ -420,3 +420,12 @@
   font-weight: 650;
   text-decoration: none;
 }
+
+.now-presenting__deck {
+  align-self: flex-start;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 590;
+  color: var(--brand-primary);
+  text-decoration: none;
+}

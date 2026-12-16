@@ -736,3 +736,17 @@
   color: var(--label-secondary);
   white-space: normal;
 }
+
+.presenter-row__deck {
+  align-self: flex-start;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 590;
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.presenter-row__deck--missing {
+  font-weight: 400;
+  color: var(--label-tertiary);
+}

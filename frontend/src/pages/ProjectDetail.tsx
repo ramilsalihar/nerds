@@ -7,6 +7,7 @@ import { relativeTime } from '../lib/format'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Comment, Project } from '../lib/types'
 import './ProjectDetail.css'
+import { deckCoverUrl } from '../lib/deck'
 
 export function ProjectDetail() {
   const { id } = useParams<{ id: string }>()
@@ -107,6 +108,12 @@ export function ProjectDetail() {
               </a>
             )}
           </div>
+          {project.deckUrl && (
+            <a href={project.deckUrl} target="_blank" rel="noreferrer" className="project-detail__deck">
+              {deckCoverUrl(project.deckUrl) && <img key={project.deckUrl} src={deckCoverUrl(project.deckUrl)!} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+              <span>Pitch deck (PDF) ↗</span>
+            </a>
+          )}
           <ImageGallery className="project-detail__images" images={project.imageUrls} alt={`${project.title} screenshot`} />
         </Card>
 

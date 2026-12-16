@@ -5,7 +5,7 @@ export const PERSON_SELECT = { select: { id: true, name: true, avatarUrl: true }
 
 export const PRESENTER_INCLUDE = {
   project: {
-    select: { id: true, title: true, description: true, imageUrls: true, type: true, student: PERSON_SELECT },
+    select: { id: true, title: true, description: true, imageUrls: true, deckUrl: true, type: true, student: PERSON_SELECT },
   },
   students: { select: { student: PERSON_SELECT } },
 } as const;
@@ -22,7 +22,7 @@ export function toPresenterView(p: PresenterRow) {
     pitchNote: p.pitchNote,
     photoUrlOverride: p.photoUrl,
     photoUrl: p.photoUrl ?? students[0]?.avatarUrl ?? owner.avatarUrl ?? null,
-    project: { id: p.project.id, title: p.project.title, description: p.project.description, imageUrls: p.project.imageUrls, type: p.project.type },
+    project: { id: p.project.id, title: p.project.title, description: p.project.description, imageUrls: p.project.imageUrls, deckUrl: p.project.deckUrl, type: p.project.type },
     students,
   };
 }

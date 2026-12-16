@@ -75,10 +75,10 @@ async function request<T>(path: string, { method = 'GET', body, token, headers }
 }
 
 // Multipart upload: let the browser set the Content-Type boundary.
-export async function uploadImage(file: Blob, token: string | null): Promise<{ url: string }> {
+async function uploadFile(path: string, file: Blob, filename: string, token: string | null): Promise<{ url: string }> {
   const form = new FormData()
-  form.append('file', file, 'image.webp')
-  const res = await fetch(`${API_URL}/uploads/image`, {
+  form.append('file', file, filename)
+  const res = await fetch(`${API_URL}${path}`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
@@ -88,4 +88,12 @@ export async function uploadImage(file: Blob, token: string | null): Promise<{ u
   if (res.status === 401 && token) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
   if (!res.ok) throw new Error(data?.message ?? res.statusText)
   return data as { url: string }
+}
+
+export function uploadImage(file: Blob, token: string | null) {
+  return uploadFile('/uploads/image', file, 'image.webp', token)
+}
+
+export function uploadDeck(file: Blob, token: string | null) {
+  return uploadFile('/uploads/deck', file, 'deck.pdf', token)
 }

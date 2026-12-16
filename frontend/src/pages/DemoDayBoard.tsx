@@ -166,6 +166,11 @@ function NowPresenting({ presenter, next }: { presenter: DemoDayPresenter; next:
         <h2 className="now-presenting__title">{presenter.project.title}</h2>
         <p className="now-presenting__students">{presenter.students.map((s) => s.name).join(', ')}</p>
         {presenter.pitchNote && <p className="now-presenting__pitch">{presenter.pitchNote}</p>}
+        {presenter.project.deckUrl && (
+          <a className="now-presenting__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
+            Open pitch deck ↗
+          </a>
+        )}
       </div>
       {next && (
         <div className="now-presenting__next">

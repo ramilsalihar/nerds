@@ -29,6 +29,7 @@ export interface Project {
   liveUrl: string | null
   videoUrl: string | null
   imageUrls: string[]
+  deckUrl: string | null
   type: ProjectType
   deployed: boolean
   usersCount: number
@@ -102,7 +103,7 @@ export interface DemoDayPresenter {
   // The photo the board shows: override, else the first presenting student's avatar.
   photoUrl: string | null
   photoUrlOverride: string | null
-  project: { id: string; title: string; description: string; imageUrls: string[]; type: ProjectType }
+  project: { id: string; title: string; description: string; imageUrls: string[]; deckUrl: string | null; type: ProjectType }
   students: StudentSummary[]
 }
 

@@ -1,0 +1,43 @@
+.deck-upload__current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.deck-upload__cover {
+  width: 120px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--separator);
+  background: var(--bg-grouped-secondary);
+}
+
+.deck-upload__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.deck-upload__remove {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-red-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.deck-upload__remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.deck-upload__meta a {
+  font-weight: 590;
+  color: var(--brand-primary);
+  text-decoration: none;
+}

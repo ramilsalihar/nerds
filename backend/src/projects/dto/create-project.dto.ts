@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString, IsUrl, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString, IsUrl, Min, ValidateIf } from 'class-validator';
 import { ProjectType } from '../../generated/prisma/enums.js';
 
 export class CreateProjectDto {
@@ -23,6 +23,11 @@ export class CreateProjectDto {
   @IsOptional()
   @IsUrl()
   videoUrl?: string;
+
+  // A PDF we host (from POST /uploads/deck); null removes it.
+  @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsUrl()
+  deckUrl?: string | null;
 
   @IsOptional()
   @IsArray()
