@@ -143,6 +143,30 @@
 
 /* Presenter grid */
 
+/* Clipping frame for the lineup. While a team is on stage, finished rows slide
+   up out of it (see useRowSlide). The bleed keeps card borders and the
+   on-stage glow from being cut off. */
+.demo-board__lineup {
+  overflow: hidden;
+  /* clip, unlike hidden, can't be scrolled by focusing a hidden card. */
+  overflow: clip;
+  padding: 12px;
+  margin: -12px;
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.demo-board__lineup > .demo-board__grid {
+  position: relative;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-board__lineup,
+  .demo-board__lineup > .demo-board__grid {
+    transition: none;
+  }
+}
+
 .demo-board__grid {
   list-style: none;
   margin: 0;
