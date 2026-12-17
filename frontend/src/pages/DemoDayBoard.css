@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* Room under the last row of presenters, so it doesn't sit on the window edge. */
+  padding-bottom: 64px;
   font-family: var(--font-sans);
 }
 
