@@ -49,7 +49,7 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">Skip to content</a>
+      <a className="skip-link" href="#main-content">Перейти к содержимому</a>
       <Sidebar />
       <div className="app-shell__main">
         <Topbar search={isDashboard ? search : undefined} onSearchChange={isDashboard ? setSearch : undefined} />

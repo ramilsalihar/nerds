@@ -45,7 +45,7 @@ export class ViewerTokenGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<ViewerRequest>();
     const token = req.header(VIEWER_TOKEN_HEADER);
-    if (!token) throw new UnauthorizedException('Join the demo day first');
+    if (!token) throw new UnauthorizedException('Сначала присоединитесь к Demo Day');
 
     const viewer = await this.prisma.demoDayViewer.findUnique({
       where: { tokenHash: hashViewerToken(token) },
@@ -53,7 +53,7 @@ export class ViewerTokenGuard implements CanActivate {
     });
     // A token from another demo day is treated as no token at all.
     if (!viewer || viewer.demoDayId !== req.params.id) {
-      throw new UnauthorizedException('Join the demo day first');
+      throw new UnauthorizedException('Сначала присоединитесь к Demo Day');
     }
     req.demoDayViewer = viewer;
     return true;

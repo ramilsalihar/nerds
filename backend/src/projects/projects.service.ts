@@ -60,7 +60,7 @@ export class ProjectsService {
         comments: { orderBy: { createdAt: 'desc' } },
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException('Проект не найден');
     const awards = await this.loadAwards();
     const withBonus = withAwards(project, awards);
     return { ...withBonus, score: scoreOf(withBonus), rank: await this.rankOf(id, awards) };
@@ -109,7 +109,7 @@ export class ProjectsService {
       },
     });
     const project = withRanking(projects.map((p) => withAwards(p, awards))).find((p) => p.id === id);
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException('Проект не найден');
     return {
       id: project.id,
       title: project.title,
@@ -128,7 +128,7 @@ export class ProjectsService {
   create(input: CreateProjectDto, user: AuthenticatedUser) {
     const dto = withoutAdminOnlyFields(input, user);
     const studentId = user.role === Role.admin ? dto.studentId : user.id;
-    if (!studentId) throw new BadRequestException('studentId is required');
+    if (!studentId) throw new BadRequestException('Выберите студента');
     this.assertDeckUrl(dto.deckUrl);
 
     return this.prisma.project.create({
@@ -185,13 +185,13 @@ export class ProjectsService {
   // Decks must be PDFs uploaded through /uploads/deck, never an arbitrary link.
   private assertDeckUrl(deckUrl: string | null | undefined) {
     if (deckUrl && !this.uploads.isOurDeckUrl(deckUrl)) {
-      throw new BadRequestException('Upload the pitch deck as a PDF file.');
+      throw new BadRequestException('Загрузите презентацию в формате PDF.');
     }
   }
 
   private assertOwnership(project: { studentId: string }, user: AuthenticatedUser) {
     if (user.role !== Role.admin && project.studentId !== user.id) {
-      throw new ForbiddenException('You can only manage your own project');
+      throw new ForbiddenException('Можно управлять только своим проектом');
     }
   }
 
@@ -206,8 +206,8 @@ export class ProjectsService {
 
   async toggleLike(projectId: string, user: AuthenticatedUser) {
     const target = await this.prisma.project.findUnique({ where: { id: projectId }, select: { studentId: true } });
-    if (!target) throw new NotFoundException('Project not found');
-    if (target.studentId === user.id) throw new ForbiddenException("You can't like your own project");
+    if (!target) throw new NotFoundException('Проект не найден');
+    if (target.studentId === user.id) throw new ForbiddenException('Нельзя лайкнуть собственный проект');
 
     const existing = await this.prisma.like.findUnique({
       where: { projectId_userId: { projectId, userId: user.id } },
@@ -256,7 +256,7 @@ export class ProjectsService {
 
   private async assertExists(id: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException('Проект не найден');
     return project;
   }
 }

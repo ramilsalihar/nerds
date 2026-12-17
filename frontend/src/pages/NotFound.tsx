@@ -8,10 +8,10 @@ export function NotFound() {
   return (
     <div className="not-found">
       <div className="not-found__tile">404</div>
-      <h1 className="not-found__title">Page not found</h1>
-      <p className="not-found__subtitle">The page you're looking for doesn't exist or was moved.</p>
+      <h1 className="not-found__title">Страница не найдена</h1>
+      <p className="not-found__subtitle">Такой страницы нет или она была перемещена.</p>
       <Button variant="filled" onClick={() => navigate('/')}>
-        Back to dashboard
+        На главную
       </Button>
     </div>
   )

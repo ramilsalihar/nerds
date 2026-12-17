@@ -29,10 +29,10 @@ export function Settings() {
 
   return (
     <div className="settings">
-      <h1 className="settings__title">Settings</h1>
+      <h1 className="settings__title">Настройки</h1>
 
       <Card>
-        <h2 className="settings__section-title">Account</h2>
+        <h2 className="settings__section-title">Аккаунт</h2>
         {user && (
           <div className="settings__account">
             <div className="settings__avatar" style={{ background: colorFor(user.id) }}>
@@ -47,28 +47,28 @@ export function Settings() {
       </Card>
 
       <Card>
-        <h2 className="settings__section-title">Notifications</h2>
-        <p className="settings__hint">Stored on this device only — not wired to email yet.</p>
+        <h2 className="settings__section-title">Уведомления</h2>
+        <p className="settings__hint">Сохраняется только на этом устройстве — к почте пока не подключено.</p>
         <div className="settings__row">
           <div>
-            <p className="settings__row-title">New comments</p>
-            <p className="settings__row-subtitle">Notify when a viewer comments on a project</p>
+            <p className="settings__row-title">Новые комментарии</p>
+            <p className="settings__row-subtitle">Уведомлять, когда кто-то комментирует проект</p>
           </div>
-          <Switch checked={prefs.newComments} onChange={(v) => update('newComments', v)} label="New comments" />
+          <Switch checked={prefs.newComments} onChange={(v) => update('newComments', v)} label="Новые комментарии" />
         </div>
         <div className="settings__row">
           <div>
-            <p className="settings__row-title">New likes</p>
-            <p className="settings__row-subtitle">Notify when a project gets liked</p>
+            <p className="settings__row-title">Новые лайки</p>
+            <p className="settings__row-subtitle">Уведомлять, когда проект лайкают</p>
           </div>
-          <Switch checked={prefs.newLikes} onChange={(v) => update('newLikes', v)} label="New likes" />
+          <Switch checked={prefs.newLikes} onChange={(v) => update('newLikes', v)} label="Новые лайки" />
         </div>
         <div className="settings__row">
           <div>
-            <p className="settings__row-title">Weekly digest</p>
-            <p className="settings__row-subtitle">Leaderboard movement summary, once a week</p>
+            <p className="settings__row-title">Еженедельная сводка</p>
+            <p className="settings__row-subtitle">Изменения в рейтинге раз в неделю</p>
           </div>
-          <Switch checked={prefs.weeklyDigest} onChange={(v) => update('weeklyDigest', v)} label="Weekly digest" />
+          <Switch checked={prefs.weeklyDigest} onChange={(v) => update('weeklyDigest', v)} label="Еженедельная сводка" />
         </div>
       </Card>
     </div>

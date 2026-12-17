@@ -13,7 +13,7 @@ export function Topbar({ search, onSearchChange }: TopbarProps) {
 
   return (
     <header className="topbar">
-      <Link to="/" className="topbar__brand" aria-label="Nerds dashboard">nerds<span>.</span></Link>
+      <Link to="/" className="topbar__brand" aria-label="nerds — главная">nerds<span>.</span></Link>
       {onSearchChange ? (
         <div className="topbar__search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -22,8 +22,8 @@ export function Topbar({ search, onSearchChange }: TopbarProps) {
           </svg>
           <input
             type="search"
-            aria-label="Search projects or students"
-            placeholder="Search projects or students"
+            aria-label="Поиск проектов и студентов"
+            placeholder="Поиск проектов и студентов"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -34,7 +34,7 @@ export function Topbar({ search, onSearchChange }: TopbarProps) {
         {user ? (
           <div className="topbar__user">
             <div className="topbar__greeting">
-              <span className="topbar__greeting-label">Welcome back,</span>
+              <span className="topbar__greeting-label">С возвращением,</span>
               <span className="topbar__greeting-name">{user.name}</span>
             </div>
             <div className="topbar__avatar" style={{ background: colorFor(user.id) }}>
@@ -43,7 +43,7 @@ export function Topbar({ search, onSearchChange }: TopbarProps) {
           </div>
         ) : (
           <Link to="/login" className="topbar__login">
-            Log in
+            Войти
           </Link>
         )}
       </div>

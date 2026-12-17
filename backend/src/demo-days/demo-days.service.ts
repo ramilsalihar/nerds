@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '../generated/prisma/client.js';
 import { DemoDayStatus, Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { plural } from '../common/plural.js';
 import {
   DEFAULT_CRITERIA,
   allowedTransitions,
@@ -24,6 +25,14 @@ import type {
 import { PRESENTER_INCLUDE, isAdmin, toPresenterView, type Viewer } from './presenter-view.js';
 import { DemoDayResultsService } from './demo-day-results.service.js';
 
+// Same wording as the admin UI's status badges.
+const STATUS_LABEL: Record<DemoDayStatus, string> = {
+  draft: 'Черновик',
+  published: 'Опубликован',
+  voting_open: 'Голосование открыто',
+  voting_closed: 'Голосование закрыто',
+  results_published: 'Результаты опубликованы',
+};
 
 @Injectable()
 export class DemoDaysService {
@@ -53,7 +62,7 @@ export class DemoDaysService {
       orderBy: { date: 'desc' },
       select: { id: true },
     });
-    if (!latest) throw new NotFoundException('No demo day yet');
+    if (!latest) throw new NotFoundException('Demo Day пока нет');
     return this.findOne(latest.id, viewer);
   }
 
@@ -67,7 +76,7 @@ export class DemoDaysService {
     });
     const admin = isAdmin(viewer);
     if (!demoDay || (!admin && !isPubliclyVisible(demoDay.status))) {
-      throw new NotFoundException('Demo day not found');
+      throw new NotFoundException('Demo Day не найден');
     }
 
     // juryCode and rubric stay server-side here: the jury page has its own endpoints.
@@ -105,7 +114,7 @@ export class DemoDaysService {
   async update(id: string, dto: UpdateDemoDayDto) {
     const demoDay = await this.assertExists(id);
     if (dto.maxLikesPerViewer !== undefined && dto.maxLikesPerViewer !== demoDay.maxLikesPerViewer && !isLikeCapEditable(demoDay.status)) {
-      throw new BadRequestException('The like limit can only change before voting opens');
+      throw new BadRequestException('Лимит лайков можно менять только до открытия голосования');
     }
     await this.prisma.demoDay.update({
       where: { id },
@@ -123,17 +132,20 @@ export class DemoDaysService {
   async setStatus(id: string, status: DemoDayStatus, force = false) {
     const demoDay = await this.assertExists(id);
     if (!canTransition(demoDay.status, status)) {
-      throw new BadRequestException(`Can't move a demo day from ${demoDay.status} to ${status}`);
+      throw new BadRequestException(`Нельзя перевести Demo Day из статуса «${STATUS_LABEL[demoDay.status]}» в «${STATUS_LABEL[status]}»`);
     }
     if (status === DemoDayStatus.results_published && !force) {
       const incomplete = await this.results.incompleteCount(id);
       if (incomplete > 0) {
-        const who = incomplete === 1 ? '1 presenter is' : `${incomplete} presenters are`;
+        const who = `${incomplete} ${plural(incomplete, ['команде', 'командам', 'командам'])}`;
         // A judge who signed in twice under different spellings leaves an empty
         // twin that makes every team incomplete; point the admin at the fix.
         const idle = await this.prisma.demoDayJudge.count({ where: { demoDayId: id, scores: { none: {} } } });
-        const hint = idle === 0 ? '' : ` ${idle === 1 ? '1 judge has' : `${idle} judges have`} no scores yet: remove or merge them in the Jury tab if they're duplicates.`;
-        throw new ConflictException(`${who} missing jury scores.${hint}`);
+        const hint =
+          idle === 0
+            ? ''
+            : ` У ${idle} ${plural(idle, ['судьи', 'судей', 'судей'])} пока нет ни одной оценки: если это дубликаты, удалите или объедините их на вкладке «Жюри».`;
+        throw new ConflictException(`${who} не хватает оценок жюри.${hint}`);
       }
     }
     // Publishing writes the awards (leaderboard bonus); unpublishing deletes them.
@@ -154,7 +166,7 @@ export class DemoDaysService {
   async setCurrentPresenter(id: string, presenterId: string | null) {
     const demoDay = await this.assertExists(id);
     if (!isLineupEditable(demoDay.status)) {
-      throw new BadRequestException('Results are published, so nobody is on stage. Move back to "voting closed" first.');
+      throw new BadRequestException('Результаты опубликованы, поэтому на сцене никого нет. Сначала верните статус «Голосование закрыто».');
     }
     if (presenterId !== null) await this.assertPresenter(id, presenterId);
     await this.prisma.demoDay.update({ where: { id }, data: { currentPresenterId: presenterId } });
@@ -183,7 +195,7 @@ export class DemoDaysService {
   async remove(id: string) {
     const demoDay = await this.assertExists(id);
     if (demoDay.status !== DemoDayStatus.draft) {
-      throw new BadRequestException('Only draft demo days can be deleted. Move it back to draft first.');
+      throw new BadRequestException('Удалить можно только черновик. Сначала верните Demo Day в черновик.');
     }
     await this.prisma.demoDay.delete({ where: { id } });
     return { deleted: true };
@@ -192,7 +204,7 @@ export class DemoDaysService {
   async addPresenter(id: string, dto: AddPresenterDto) {
     await this.assertLineupEditable(id);
     const project = await this.prisma.project.findUnique({ where: { id: dto.projectId }, select: { id: true, studentId: true } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException('Проект не найден');
 
     const last = await this.prisma.demoDayPresenter.findFirst({
       where: { demoDayId: id },
@@ -211,7 +223,7 @@ export class DemoDaysService {
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictException('This project is already on the lineup');
+        throw new ConflictException('Этот проект уже в порядке выступлений');
       }
       throw err;
     }
@@ -225,7 +237,7 @@ export class DemoDaysService {
     if (dto.studentIds) {
       const ids = [...new Set(dto.studentIds)];
       const found = await this.prisma.user.count({ where: { id: { in: ids }, role: Role.student } });
-      if (found !== ids.length) throw new BadRequestException('Every presenter must be an existing student');
+      if (found !== ids.length) throw new BadRequestException('Все выступающие должны быть существующими студентами');
       await this.prisma.$transaction([
         this.prisma.demoDayPresenterStudent.deleteMany({ where: { presenterId } }),
         this.prisma.demoDayPresenterStudent.createMany({ data: ids.map((studentId) => ({ presenterId, studentId })) }),
@@ -246,7 +258,7 @@ export class DemoDaysService {
     await this.assertLineupEditable(id);
     const existing = await this.prisma.demoDayPresenter.findMany({ where: { demoDayId: id }, select: { id: true } });
     if (!isPermutationOf(dto.presenterIds, existing.map((p) => p.id))) {
-      throw new BadRequestException('Send every presenter of this demo day exactly once');
+      throw new BadRequestException('Укажите всех выступающих этого Demo Day ровно по одному разу');
     }
     await this.writePositions(dto.presenterIds);
     return this.findOne(id, { role: Role.admin });
@@ -294,20 +306,20 @@ export class DemoDaysService {
 
   private async assertExists(id: string) {
     const demoDay = await this.prisma.demoDay.findUnique({ where: { id } });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
     return demoDay;
   }
 
   private async assertLineupEditable(id: string) {
     const demoDay = await this.assertExists(id);
     if (!isLineupEditable(demoDay.status)) {
-      throw new BadRequestException('Results are published. Move back to "voting closed" to change the lineup.');
+      throw new BadRequestException('Результаты опубликованы. Верните статус «Голосование закрыто», чтобы изменить порядок выступлений.');
     }
     return demoDay;
   }
 
   private async assertPresenter(demoDayId: string, presenterId: string) {
     const presenter = await this.prisma.demoDayPresenter.findUnique({ where: { id: presenterId }, select: { demoDayId: true } });
-    if (!presenter || presenter.demoDayId !== demoDayId) throw new NotFoundException('Presenter not found');
+    if (!presenter || presenter.demoDayId !== demoDayId) throw new NotFoundException('Выступающие не найдены');
   }
 }

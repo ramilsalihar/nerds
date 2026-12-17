@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, DemoDayAwards, ImageGallery, ProjectDetailSkeleton, ShareButton, ShareCard, Textarea } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { relativeTime } from '../lib/format'
+import { plural, relativeTime } from '../lib/format'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Comment, Project } from '../lib/types'
 import './ProjectDetail.css'
@@ -58,7 +58,7 @@ export function ProjectDetail() {
   if (error) {
     return (
       <Card>
-        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Couldn't load this project: {error}</p>
+        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Не удалось загрузить проект: {error}</p>
       </Card>
     )
   }
@@ -74,15 +74,15 @@ export function ProjectDetail() {
       <div className="project-detail__main">
         <Card>
           <div className="project-detail__header">
-            {project.rank && <span className="project-detail__rank">#{project.rank} on the leaderboard</span>}
+            {project.rank && <span className="project-detail__rank">№{project.rank} в рейтинге</span>}
             <span className={`project-detail__type project-detail__type--${project.type}`}>{PROJECT_TYPE_LABEL[project.type]}</span>
-            {project.deployed && <span className="project-detail__badge">Deployed</span>}
-            <span className="project-detail__meta">Added {relativeTime(project.createdAt)}</span>
+            {project.deployed && <span className="project-detail__badge">Запущен</span>}
+            <span className="project-detail__meta">Добавлен {relativeTime(project.createdAt)}</span>
           </div>
           <h1 className="project-detail__title">{project.title}</h1>
           {project.student && (
             <p className="project-detail__client">
-              by <Link to={`/students/${project.student.id}`}>{project.student.name}</Link>
+              автор: <Link to={`/students/${project.student.id}`}>{project.student.name}</Link>
             </p>
           )}
           {project.demoDayAwards && project.demoDayAwards.length > 0 && (
@@ -99,39 +99,39 @@ export function ProjectDetail() {
             )}
             {project.liveUrl && (
               <a href={project.liveUrl} target="_blank" rel="noreferrer" className="project-detail__link">
-                Live demo ↗
+                Демо ↗
               </a>
             )}
             {project.videoUrl && (
               <a href={project.videoUrl} target="_blank" rel="noreferrer" className="project-detail__link">
-                Demo video ↗
+                Видео ↗
               </a>
             )}
           </div>
           {project.deckUrl && (
             <a href={project.deckUrl} target="_blank" rel="noreferrer" className="project-detail__deck">
               {deckCoverUrl(project.deckUrl) && <img key={project.deckUrl} src={deckCoverUrl(project.deckUrl)!} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-              <span>Pitch deck (PDF) ↗</span>
+              <span>Презентация (PDF) ↗</span>
             </a>
           )}
-          <ImageGallery className="project-detail__images" images={project.imageUrls} alt={`${project.title} screenshot`} />
+          <ImageGallery className="project-detail__images" images={project.imageUrls} alt={`Скриншот ${project.title}`} />
         </Card>
 
         <Card>
-          <h2 className="project-detail__section-title">Metrics</h2>
+          <h2 className="project-detail__section-title">Показатели</h2>
           <div className="project-detail__metrics">
-            <Metric label="Score" value={project.score} />
-            <Metric label="Users" value={project.usersCount} />
-            <Metric label="Revenue" value={`$${Number(project.revenueAmount).toLocaleString()}`} />
-            <Metric label="Likes" value={project.likeCount} />
+            <Metric label="Очки" value={project.score} />
+            <Metric label="Пользователи" value={project.usersCount} />
+            <Metric label="Выручка" value={`$${Number(project.revenueAmount).toLocaleString('ru-RU')}`} />
+            <Metric label="Лайки" value={project.likeCount} />
           </div>
           {!!project.demoDayBonus && (
-            <p className="project-detail__meta project-detail__bonus">Score includes +{project.demoDayBonus} from Demo Day awards.</p>
+            <p className="project-detail__meta project-detail__bonus">Включая +{project.demoDayBonus} за награды Demo Day.</p>
           )}
         </Card>
 
         <Card>
-          <h2 className="project-detail__section-title">Comments</h2>
+          <h2 className="project-detail__section-title">Комментарии</h2>
           <CommentForm projectId={project.id} onPosted={loadProject} />
           <CommentList comments={project.comments ?? []} />
         </Card>
@@ -141,15 +141,15 @@ export function ProjectDetail() {
         <Card>
           {!user ? (
             <Button variant="filled" style={{ width: '100%' }} onClick={() => navigate('/login')}>
-              ♡ Log in to like
+              ♡ Войдите, чтобы лайкнуть
             </Button>
           ) : isOwner ? null : (
             <Button variant={liked ? 'tinted' : 'filled'} style={{ width: '100%' }} disabled={likeBusy} onClick={toggleLike}>
-              {liked ? '♥ Liked' : '♡ Like this project'}
+              {liked ? '♥ Вам нравится' : '♡ Лайкнуть проект'}
             </Button>
           )}
           <p className="project-detail__meta" style={{ marginTop: 8, textAlign: 'center' }}>
-            {project.likeCount} {project.likeCount === 1 ? 'like' : 'likes'}
+            {project.likeCount} {plural(project.likeCount, ['лайк', 'лайка', 'лайков'])}
           </p>
           {!isOwner && (
             <div style={{ marginTop: 12 }}>
@@ -199,18 +199,18 @@ function CommentForm({ projectId, onPosted }: { projectId: string; onPosted: () 
   if (!user) {
     return (
       <p style={{ color: 'var(--label-secondary)' }}>
-        <Link to="/login">Log in</Link> to leave a comment.
+        <Link to="/login">Войдите</Link>, чтобы оставить комментарий.
       </p>
     )
   }
 
   return (
     <div className="project-detail__comment-form">
-      <p className="project-detail__meta">Commenting as {user.name}</p>
-      <Textarea id="comment-body" label="Comment" required rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+      <p className="project-detail__meta">Вы комментируете как {user.name}</p>
+      <Textarea id="comment-body" label="Комментарий" required rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
       {error && <p className="project-detail__error">{error}</p>}
       <Button variant="filled" disabled={submitting || !body} onClick={submit}>
-        {submitting ? 'Posting…' : 'Post comment'}
+        {submitting ? 'Отправляем…' : 'Отправить'}
       </Button>
     </div>
   )
@@ -218,7 +218,7 @@ function CommentForm({ projectId, onPosted }: { projectId: string; onPosted: () 
 
 function CommentList({ comments }: { comments: Comment[] }) {
   if (comments.length === 0) {
-    return <p style={{ color: 'var(--label-secondary)', marginTop: 16 }}>No comments yet — be the first.</p>
+    return <p style={{ color: 'var(--label-secondary)', marginTop: 16 }}>Комментариев пока нет — будьте первым.</p>
   }
 
   return (

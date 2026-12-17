@@ -16,7 +16,7 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) {
-      throw new ConflictException('Email already registered');
+      throw new ConflictException('Эта почта уже зарегистрирована');
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -34,20 +34,20 @@ export class AuthService {
     });
 
     // No token issued — the student can't log in until an admin approves the account.
-    return { pending: true, message: 'Registration submitted. An admin will review your account before you can log in.' };
+    return { pending: true, message: 'Заявка отправлена. Администратор проверит ваш аккаунт, после этого вы сможете войти.' };
   }
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Неверная почта или пароль');
     }
 
     if (user.status === UserStatus.pending) {
-      throw new ForbiddenException('Your registration is still pending admin approval.');
+      throw new ForbiddenException('Ваша регистрация ещё ждёт подтверждения администратора.');
     }
     if (user.status === UserStatus.rejected) {
-      throw new ForbiddenException('Your registration was rejected. Contact an admin for details.');
+      throw new ForbiddenException('Ваша регистрация отклонена. Свяжитесь с администратором для подробностей.');
     }
 
     return this.issueToken(user.id, user.email, user.role);

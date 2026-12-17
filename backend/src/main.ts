@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { russianValidationException } from './common/validation-messages.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -10,7 +11,7 @@ async function bootstrap() {
   app.set('trust proxy', 1);
   const allowedOrigin = process.env.CORS_ORIGIN;
   app.enableCors(allowedOrigin ? { origin: allowedOrigin } : undefined);
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, exceptionFactory: russianValidationException }));
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();

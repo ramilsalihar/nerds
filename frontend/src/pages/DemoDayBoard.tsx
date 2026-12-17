@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDemoDayDate, likePageUrl, loadFailure, OFFLINE_BODY, OFFLINE_TITLE, stageOf, type LoadFailure } from '../lib/demoDay'
 import { demoDayShareUrl } from '../lib/share'
+import { plural } from '../lib/format'
 import { useSlowLoad } from '../lib/useSlowLoad'
 import type { DemoDay, DemoDayPresenter } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
@@ -79,7 +80,7 @@ export function DemoDayBoard() {
         <h1 className="demo-board__title">{OFFLINE_TITLE}</h1>
         <p className="demo-board__subtitle">{OFFLINE_BODY}</p>
         <Button variant="tinted" size="small" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
+          Попробовать снова
         </Button>
       </div>
     )
@@ -88,9 +89,9 @@ export function DemoDayBoard() {
   if (error) {
     return (
       <div className="demo-board demo-board--empty">
-        <h1 className="demo-board__title">{id ? 'Demo day not found' : 'No demo day yet'}</h1>
-        <p className="demo-board__subtitle">{id ? 'It may have been removed or not published yet.' : 'Check back soon — the lineup will appear here.'}</p>
-        <Link to="/">← Back to the leaderboard</Link>
+        <h1 className="demo-board__title">{id ? 'Demo Day не найден' : 'Demo Day пока нет'}</h1>
+        <p className="demo-board__subtitle">{id ? 'Возможно, его удалили или ещё не опубликовали.' : 'Загляните позже — здесь появится порядок выступлений.'}</p>
+        <Link to="/">← Назад к рейтингу</Link>
       </div>
     )
   }
@@ -108,7 +109,7 @@ export function DemoDayBoard() {
           <p className="demo-board__eyebrow">Demo Day</p>
           <h1 className="demo-board__title">{demoDay.title}</h1>
           <p className="demo-board__subtitle">
-            {[formatDemoDayDate(demoDay.date), demoDay.location, `${demoDay.presenters.length} presenters`].filter(Boolean).join(' · ')}
+            {[formatDemoDayDate(demoDay.date), demoDay.location, `${demoDay.presenters.length} ${plural(demoDay.presenters.length, ['команда', 'команды', 'команд'])}`].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div className="demo-board__controls">
@@ -116,16 +117,16 @@ export function DemoDayBoard() {
           {isAdmin && (
             <>
               <Link to={`/admin/demo-days/${demoDay.id}`} className="demo-board__admin-link">
-                Edit
+                Изменить
               </Link>
               <Link to={`/demo-day/${demoDay.id}/results`} className="demo-board__admin-link">
-                Results
+                Результаты
               </Link>
             </>
           )}
           {showQrPanel && (
             <Button variant="tinted" size="small" onClick={() => setShowQr(true)}>
-              Show QR
+              Показать QR
             </Button>
           )}
           {!isFullscreen && (
@@ -133,12 +134,12 @@ export function DemoDayBoard() {
               size="small"
               url={demoDayShareUrl(demoDay.id)}
               title={demoDay.title}
-              text={demoDay.status === 'results_published' ? `${demoDay.title}: the results are in 🏆` : `${demoDay.title} — come and vote for your favorite team!`}
+              text={demoDay.status === 'results_published' ? `${demoDay.title}: результаты объявлены 🏆` : `${demoDay.title} — приходи и голосуй за любимую команду!`}
             />
           )}
           {document.fullscreenEnabled && (
             <Button variant="plain" size="small" onClick={toggleFullscreen}>
-              {isFullscreen ? 'Exit full screen' : 'Full screen'}
+              {isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
             </Button>
           )}
         </div>
@@ -151,7 +152,7 @@ export function DemoDayBoard() {
       {stage.now && <NowPresenting presenter={stage.now} next={stage.next} />}
 
       {demoDay.presenters.length === 0 ? (
-        <p className="demo-board__subtitle">The lineup will be announced soon.</p>
+        <p className="demo-board__subtitle">Порядок выступлений скоро объявят.</p>
       ) : (
         <div className="demo-board__lineup" style={lineupFrameStyle}>
           <ol ref={lineupRef} className="demo-board__grid" style={lineupGridStyle}>
@@ -171,7 +172,7 @@ export function DemoDayBoard() {
 
 function NowPresenting({ presenter, next }: { presenter: DemoDayPresenter; next: DemoDayPresenter | null }) {
   return (
-    <section className="now-presenting" aria-live="polite" aria-label="Now presenting">
+    <section className="now-presenting" aria-live="polite" aria-label="Сейчас выступают">
       <div className="now-presenting__photo">
         <PresenterPhoto presenter={presenter} size="fill" />
       </div>
@@ -185,13 +186,13 @@ function NowPresenting({ presenter, next }: { presenter: DemoDayPresenter; next:
         {presenter.pitchNote && <p className="now-presenting__pitch">{presenter.pitchNote}</p>}
         {presenter.project.deckUrl && (
           <a className="now-presenting__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
-            Open pitch deck ↗
+            Открыть презентацию ↗
           </a>
         )}
       </div>
       {next && (
         <div className="now-presenting__next">
-          <span className="now-presenting__next-label">Up next</span>
+          <span className="now-presenting__next-label">Следующие</span>
           <span className="now-presenting__next-title">
             #{next.position} {next.project.title}
           </span>
@@ -204,9 +205,9 @@ function NowPresenting({ presenter, next }: { presenter: DemoDayPresenter; next:
 function StatusBanner({ demoDay, isAdmin, joinUrl }: { demoDay: DemoDay; isAdmin: boolean; joinUrl: string | null }) {
   switch (demoDay.status) {
     case 'draft':
-      return <div className="demo-board__banner demo-board__banner--muted">Draft — only admins can see this board.</div>
+      return <div className="demo-board__banner demo-board__banner--muted">Черновик — это табло видят только администраторы.</div>
     case 'published':
-      return <div className="demo-board__banner">Viewer voting opens during the event. Get ready to like your favourite projects!</div>
+      return <div className="demo-board__banner">Голосование зрителей откроется во время мероприятия. Готовьтесь лайкать любимые проекты!</div>
     case 'voting_open':
       return isAdmin && joinUrl ? (
         <div className="demo-board__banner demo-board__banner--live demo-board__banner--qr">
@@ -214,25 +215,25 @@ function StatusBanner({ demoDay, isAdmin, joinUrl }: { demoDay: DemoDay; isAdmin
             <QRCodeSVG value={joinUrl} size={112} marginSize={2} />
           </div>
           <div>
-            <p className="demo-board__banner-title">Voting is open</p>
+            <p className="demo-board__banner-title">Голосование открыто</p>
             <p>
-              Scan to like up to {demoDay.maxLikesPerViewer} projects. Code <strong className="demo-board__code">{demoDay.joinCode}</strong>
+              Отсканируйте, чтобы лайкнуть до {demoDay.maxLikesPerViewer} проектов. Код <strong className="demo-board__code">{demoDay.joinCode}</strong>
             </p>
           </div>
         </div>
       ) : (
         <div className="demo-board__banner demo-board__banner--live">
-          <p className="demo-board__banner-title">Voting is open</p>
-          <p>Scan the QR code on the big screen to like up to {demoDay.maxLikesPerViewer} projects.</p>
+          <p className="demo-board__banner-title">Голосование открыто</p>
+          <p>Отсканируйте QR-код на большом экране, чтобы лайкнуть до {demoDay.maxLikesPerViewer} проектов.</p>
         </div>
       )
     case 'voting_closed':
-      return <div className="demo-board__banner">Voting is closed. The jury is deciding — results are coming soon.</div>
+      return <div className="demo-board__banner">Голосование закрыто. Жюри совещается — результаты скоро.</div>
     case 'results_published':
       return (
         <div className="demo-board__banner demo-board__banner--done demo-board__banner--results">
-          <span>The results are in!</span>
-          <Link to={`/demo-day/${demoDay.id}/results`}>See the results →</Link>
+          <span>Результаты объявлены!</span>
+          <Link to={`/demo-day/${demoDay.id}/results`}>Смотреть результаты →</Link>
         </div>
       )
   }
@@ -246,18 +247,18 @@ function QrOverlay({ url, code, onClose }: { url: string; code: string; onClose:
   }, [onClose])
 
   return (
-    <div className="demo-qr" role="dialog" aria-modal="true" aria-label="Join code" onClick={onClose}>
+    <div className="demo-qr" role="dialog" aria-modal="true" aria-label="Код входа" onClick={onClose}>
       <div className="demo-qr__panel" onClick={(e) => e.stopPropagation()}>
-        <p className="demo-qr__title">Scan to vote</p>
+        <p className="demo-qr__title">Сканируйте, чтобы голосовать</p>
         <div className="demo-qr__code-box">
           <QRCodeSVG value={url} size={512} marginSize={2} className="demo-qr__svg" />
         </div>
         <p className="demo-qr__hint">
-          or open <strong>{url.replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</strong> and enter code
+          или откройте <strong>{url.replace(/^https?:\/\//, '').replace(/\?.*$/, '')}</strong> и введите код
         </p>
         <p className="demo-qr__join-code">{code}</p>
         <Button variant="plain" size="small" onClick={onClose}>
-          Close
+          Закрыть
         </Button>
       </div>
     </div>
@@ -332,11 +333,11 @@ function useFullscreen() {
 
 function BoardSkeleton({ slow }: { slow: boolean }) {
   return (
-    <SkeletonGroup className="demo-board" label="Loading demo day…">
+    <SkeletonGroup className="demo-board" label="Загружаем Demo Day…">
       <Skeleton width={120} height={12} />
       <Skeleton width="60%" height={32} />
       <Skeleton width="40%" height={14} />
-      {slow && <p className="demo-board__subtitle">Waking the server up — the first load can take up to half a minute.</p>}
+      {slow && <p className="demo-board__subtitle">Будим сервер — первая загрузка может занять до полминуты.</p>}
       <div className="demo-board__grid">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} height={320} radius={18} />

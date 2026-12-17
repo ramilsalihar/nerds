@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { confetti, prefersReducedMotion } from '../lib/confetti'
 import { loadFailure, OFFLINE_BODY, OFFLINE_TITLE, type LoadFailure } from '../lib/demoDay'
+import { plural } from '../lib/format'
 import { PLACE_LABEL, drumrollMs, planPodium, revealedPlaces, type Place, type PodiumPlan } from '../lib/podium'
 import { drumroll, fanfare, unlockAudio } from '../lib/podiumSound'
 import type { DemoDayPresenter, DemoDayResults } from '../lib/types'
@@ -38,7 +39,7 @@ export function DemoDayPodium() {
     return (
       <Notice id={id!} text={`${OFFLINE_TITLE}. ${OFFLINE_BODY.split('.')[0]}.`}>
         <button type="button" className="podium-show__retry" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
+          Попробовать снова
         </button>
       </Notice>
     )
@@ -46,14 +47,14 @@ export function DemoDayPodium() {
   if (!current?.results) {
     return (
       <div className="podium-show podium-show--notice podium-show--loading" role="status" aria-busy="true">
-        {slow && <p>Waking the server up…</p>}
+        {slow && <p>Будим сервер…</p>}
       </div>
     )
   }
 
   const { results } = current
   if (results.demoDay.status !== 'voting_closed' && results.demoDay.status !== 'results_published') {
-    return <Notice id={id!} text="Close voting first. The podium can be rehearsed once voting is closed, and shown for real after results are published." />
+    return <Notice id={id!} text="Сначала закройте голосование. Репетировать пьедестал можно после закрытия голосования, а показывать по-настоящему — после публикации результатов." />
   }
   return <Show results={results} />
 }
@@ -63,7 +64,7 @@ function Notice({ id, text, children }: { id: string; text: string; children?: R
     <div className="podium-show podium-show--notice">
       <p>{text}</p>
       {children}
-      <Link to={`/admin/demo-days/${id}`}>← Back to the demo day</Link>
+      <Link to={`/admin/demo-days/${id}`}>← Назад к Demo Day</Link>
     </div>
   )
 }
@@ -196,7 +197,7 @@ function Show({ results }: { results: DemoDayResults }) {
                         <p className="podium-person__title">{p.project.title}</p>
                         <p className="podium-person__students">{studentNames(p)}</p>
                         <p className="podium-person__score">{r.juryScore?.toFixed(1)}</p>
-                        {glow && doubleWinners.has(r.presenterId) && <span className="podium-person__ribbon">Double winner</span>}
+                        {glow && doubleWinners.has(r.presenterId) && <span className="podium-person__ribbon">Двойная победа</span>}
                       </div>
                     )
                   })}
@@ -213,8 +214,8 @@ function Show({ results }: { results: DemoDayResults }) {
       {step.kind === 'title' && (
         <div className="podium-card podium-card--title">
           <p className="podium-card__eyebrow">{results.demoDay.title}</p>
-          <h1 className="podium-card__headline">Demo Day Results</h1>
-          <p className="podium-card__hint">Press Space to begin</p>
+          <h1 className="podium-card__headline">Итоги Demo Day</h1>
+          <p className="podium-card__hint">Нажмите пробел, чтобы начать</p>
         </div>
       )}
 
@@ -229,21 +230,21 @@ function Show({ results }: { results: DemoDayResults }) {
       {step.kind === 'viewers' && (
         <div className="podium-spotlight">
           <p className="podium-spotlight__eyebrow">
-            <span aria-hidden="true">♥</span> Viewer's Choice
+            <span aria-hidden="true">♥</span> Выбор зрителей
           </p>
           <div className="podium-spotlight__cards">
             {plan.viewersChoice.map((v) => {
               const p = presenter(v.presenterId)
               return (
                 <div key={v.presenterId} className="podium-spotlight__card">
-                  {doubleWinners.has(v.presenterId) && <span className="podium-person__ribbon podium-person__ribbon--card">Double winner</span>}
+                  {doubleWinners.has(v.presenterId) && <span className="podium-person__ribbon podium-person__ribbon--card">Двойная победа</span>}
                   <div className="podium-spotlight__photo">
                     <PresenterPhoto presenter={p} size="fill" />
                   </div>
                   <p className="podium-spotlight__title">{p.project.title}</p>
                   <p className="podium-spotlight__students">{studentNames(p)}</p>
                   <p className="podium-spotlight__likes">
-                    {v.likes} {v.likes === 1 ? 'like' : 'likes'}
+                    {v.likes} {plural(v.likes, ['лайк', 'лайка', 'лайков'])}
                   </p>
                 </div>
               )
@@ -277,9 +278,9 @@ function AudienceCard({ likeCount, viewerCount }: { likeCount: number; viewerCou
   const shown = useCountUp(likeCount, 1600)
   return (
     <div className="podium-card podium-card--audience">
-      <h2 className="podium-card__headline">And the audience chose…</h2>
+      <h2 className="podium-card__headline">А зрители выбрали…</h2>
       <p className="podium-card__count">
-        <span className="podium-card__count-value">{shown}</span> likes from {viewerCount} {viewerCount === 1 ? 'viewer' : 'viewers'}
+        <span className="podium-card__count-value">{shown}</span> {plural(shown, ['лайк', 'лайка', 'лайков'])} от {viewerCount} {plural(viewerCount, ['зрителя', 'зрителей', 'зрителей'])}
       </p>
     </div>
   )
@@ -288,7 +289,7 @@ function AudienceCard({ likeCount, viewerCount }: { likeCount: number; viewerCou
 function RankingPanel({ plan, presenter }: { plan: PodiumPlan; presenter: (id: string) => DemoDayPresenter }) {
   return (
     <div className="podium-ranking">
-      <h2 className="podium-ranking__title">Full jury ranking</h2>
+      <h2 className="podium-ranking__title">Полный рейтинг жюри</h2>
       <ol className="podium-ranking__list">
         {([1, 2, 3] as const)
           .flatMap((p) => plan.places[p])
@@ -326,26 +327,26 @@ function Controls({ index, total, muted, isFullscreen, demoDayId, published, onB
   return (
     <div className="podium-controls">
       <Link to={`/admin/demo-days/${demoDayId}`} className="podium-controls__exit">
-        ✕ Exit
+        ✕ Выйти
       </Link>
-      {!published && <span className="podium-controls__rehearsal">Rehearsal — results not published</span>}
-      <div className="podium-controls__steps" aria-label={`Step ${index + 1} of ${total}`}>
+      {!published && <span className="podium-controls__rehearsal">Репетиция — результаты не опубликованы</span>}
+      <div className="podium-controls__steps" aria-label={`Шаг ${index + 1} из ${total}`}>
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`podium-controls__dot ${i <= index ? 'podium-controls__dot--on' : ''}`} />
         ))}
       </div>
-      <button type="button" className="podium-controls__btn" onClick={onBack} disabled={index === 0} title="Back (←)">
+      <button type="button" className="podium-controls__btn" onClick={onBack} disabled={index === 0} title="Назад (←)">
         ←
       </button>
-      <button type="button" className="podium-controls__btn podium-controls__btn--next" onClick={onNext} disabled={index === total - 1} title="Next (Space)">
-        Next →
+      <button type="button" className="podium-controls__btn podium-controls__btn--next" onClick={onNext} disabled={index === total - 1} title="Дальше (пробел)">
+        Дальше →
       </button>
-      <button type="button" className="podium-controls__btn" onClick={onMute} aria-pressed={!muted} title="Sound (M)">
-        {muted ? 'Sound off' : 'Sound on'}
+      <button type="button" className="podium-controls__btn" onClick={onMute} aria-pressed={!muted} title="Звук (M)">
+        {muted ? 'Звук выкл.' : 'Звук вкл.'}
       </button>
       {document.fullscreenEnabled && (
-        <button type="button" className="podium-controls__btn" onClick={onFullscreen} title="Full screen (F)">
-          {isFullscreen ? 'Exit full screen' : 'Full screen'}
+        <button type="button" className="podium-controls__btn" onClick={onFullscreen} title="На весь экран (F)">
+          {isFullscreen ? 'Выйти из полноэкранного режима' : 'На весь экран'}
         </button>
       )}
     </div>

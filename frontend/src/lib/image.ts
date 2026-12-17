@@ -12,6 +12,6 @@ export async function resizeImage(file: File): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85))
-  if (!blob) throw new Error('Could not process this image.')
+  if (!blob) throw new Error('Не удалось обработать это изображение.')
   return blob
 }

@@ -16,8 +16,8 @@ export interface Comment {
 export type ProjectType = 'startup' | 'outsource'
 
 export const PROJECT_TYPE_LABEL: Record<ProjectType, string> = {
-  startup: 'Startup',
-  outsource: 'Outsource',
+  startup: 'Стартап',
+  outsource: 'Аутсорс',
 }
 
 export interface Project {
@@ -80,11 +80,11 @@ export interface Student {
 export type DemoDayStatus = 'draft' | 'published' | 'voting_open' | 'voting_closed' | 'results_published'
 
 export const DEMO_DAY_STATUS_LABEL: Record<DemoDayStatus, string> = {
-  draft: 'Draft',
-  published: 'Published',
-  voting_open: 'Voting open',
-  voting_closed: 'Voting closed',
-  results_published: 'Results published',
+  draft: 'Черновик',
+  published: 'Опубликован',
+  voting_open: 'Голосование открыто',
+  voting_closed: 'Голосование закрыто',
+  results_published: 'Результаты опубликованы',
 }
 
 export interface DemoDaySummary {

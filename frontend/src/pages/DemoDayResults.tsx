@@ -5,14 +5,14 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDemoDayDate, loadFailure, OFFLINE_BODY, OFFLINE_TITLE, type LoadFailure } from '../lib/demoDay'
 import { demoDayShareUrl } from '../lib/share'
+import { plural } from '../lib/format'
 import { useSlowLoad } from '../lib/useSlowLoad'
 import type { DemoDayJuryRow, DemoDayLikeRow, DemoDayPresenter, DemoDayResults as Results } from '../lib/types'
 import './DemoDayResults.css'
 
-const PLACE_LABEL: Record<number, string> = { 1: '1st', 2: '2nd', 3: '3rd' }
-const ordinal = (n: number) => PLACE_LABEL[n] ?? `${n}th`
 
-const NOT_PUBLISHED = 'Results are not published yet'
+// Must match the NotFoundException message in the backend's demo-day-results.service.ts.
+const NOT_PUBLISHED = 'Результаты ещё не опубликованы'
 const RECHECK_MS = 15_000
 const OFFLINE_RETRY_MS = 5_000
 
@@ -48,9 +48,9 @@ export function DemoDayResults() {
 
   if (error) {
     const [title, body] = notYet
-      ? ["Results aren't out yet", 'This page updates by itself as soon as they are announced on stage.']
+      ? ['Результатов пока нет', 'Страница обновится сама, как только их объявят со сцены.']
       : error.notFound
-        ? ['Results not found', "This demo day doesn't exist or isn't public yet."]
+        ? ['Результаты не найдены', 'Этого Demo Day не существует или он ещё не опубликован.']
         : [OFFLINE_TITLE, OFFLINE_BODY]
     return (
       <div className="dd-results dd-results--empty" role={error.notFound ? undefined : 'alert'}>
@@ -58,10 +58,10 @@ export function DemoDayResults() {
         <p className="dd-results__muted">{body}</p>
         {!error.notFound && (
           <Button variant="tinted" size="small" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
+            Попробовать снова
           </Button>
         )}
-        <Link to={`/demo-day/${id}`}>← Back to the board</Link>
+        <Link to={`/demo-day/${id}`}>← Назад к табло</Link>
       </div>
     )
   }
@@ -80,40 +80,40 @@ function ResultsView({ results }: { results: Results }) {
   return (
     <div className="dd-results">
       <header className="dd-results__header">
-        <p className="dd-results__eyebrow">Demo Day results</p>
+        <p className="dd-results__eyebrow">Результаты Demo Day</p>
         <h1 className="dd-results__title">{demoDay.title}</h1>
         <p className="dd-results__muted">
-          {[formatDemoDayDate(demoDay.date), demoDay.location, `${results.presenters.length} presenters`].filter(Boolean).join(' · ')}
+          {[formatDemoDayDate(demoDay.date), demoDay.location, `${results.presenters.length} ${plural(results.presenters.length, ['команда', 'команды', 'команд'])}`].filter(Boolean).join(' · ')}
         </p>
         <div className="dd-results__links">
-          <Link to={`/demo-day/${demoDay.id}`}>← Board</Link>
+          <Link to={`/demo-day/${demoDay.id}`}>← Табло</Link>
           {results.published && (
             <ShareLinkButton
               size="small"
               url={demoDayShareUrl(demoDay.id, 'results')}
-              title={`${demoDay.title} — results`}
-              text={`${demoDay.title}: the results are in 🏆`}
+              title={`${demoDay.title} — результаты`}
+              text={`${demoDay.title}: результаты объявлены 🏆`}
             />
           )}
-          {isAdminView && <Link to={`/admin/demo-days/${demoDay.id}`}>Edit demo day</Link>}
+          {isAdminView && <Link to={`/admin/demo-days/${demoDay.id}`}>Редактировать Demo Day</Link>}
           {isAdminView && (demoDay.status === 'voting_closed' || demoDay.status === 'results_published') && (
-            <Link to={`/demo-day/${demoDay.id}/podium`}>Podium reveal</Link>
+            <Link to={`/demo-day/${demoDay.id}/podium`}>Объявление пьедестала</Link>
           )}
         </div>
       </header>
 
       {!results.published && (
         <div className="dd-results__preview" role="status">
-          <strong>Preview.</strong> Only admins can see this until results are published.
-          {results.incompleteCount ? ` ${results.incompleteCount} of ${results.presenters.length} presenters are still missing jury scores.` : ' Every presenter is fully scored.'}
+          <strong>Предпросмотр.</strong> До публикации результатов это видят только администраторы.
+          {results.incompleteCount ? ` У ${results.incompleteCount} из ${results.presenters.length} команд ещё не хватает оценок жюри.` : ' Все команды полностью оценены.'}
         </div>
       )}
 
-      <section className="dd-results__top" aria-label="Winners">
+      <section className="dd-results__top" aria-label="Победители">
         <div className="dd-results__panel">
-          <h2 className="dd-results__section-title">Jury's choice</h2>
+          <h2 className="dd-results__section-title">Выбор жюри</h2>
           {podium.length === 0 ? (
-            <p className="dd-results__muted">No jury scores yet.</p>
+            <p className="dd-results__muted">Оценок жюри пока нет.</p>
           ) : (
             <Podium rows={podium} presenterById={presenterById} />
           )}
@@ -124,10 +124,10 @@ function ResultsView({ results }: { results: Results }) {
       <section className="dd-results__panel" aria-labelledby="jury-ranking">
         <div className="dd-results__section-head">
           <h2 id="jury-ranking" className="dd-results__section-title">
-            Jury ranking
+            Рейтинг жюри
           </h2>
           <p className="dd-results__muted">
-            Weighted score out of 100: {results.criteria.map((c) => `${c.name} ${c.weight}%`).join(' · ')}
+            Взвешенная оценка из 100: {results.criteria.map((c) => `${c.name} ${c.weight}%`).join(' · ')}
           </p>
         </div>
         <ol className="dd-rank">
@@ -140,10 +140,10 @@ function ResultsView({ results }: { results: Results }) {
       <section className="dd-results__panel" aria-labelledby="viewers-choice">
         <div className="dd-results__section-head">
           <h2 id="viewers-choice" className="dd-results__section-title">
-            Viewer's Choice
+            Выбор зрителей
           </h2>
           <p className="dd-results__muted">
-            {results.likeCount} likes from {results.viewerCount} {results.viewerCount === 1 ? 'viewer' : 'viewers'}. Likes don't affect the jury ranking.
+            Лайков: {results.likeCount}, зрителей: {results.viewerCount}. Лайки не влияют на рейтинг жюри.
           </p>
         </div>
         <LikesList rows={results.viewersChoice} presenterById={presenterById} />
@@ -161,7 +161,7 @@ function Podium({ rows, presenterById }: { rows: DemoDayJuryRow[]; presenterById
   return (
     <ol className="dd-podium">
       {places.map(({ place, rows: onStep }) => (
-        <li key={place} className={`dd-podium__slot dd-podium__slot--${place}`} aria-label={onStep.length ? `${ordinal(place)} place` : undefined}>
+        <li key={place} className={`dd-podium__slot dd-podium__slot--${place}`} aria-label={onStep.length ? `${place} место` : undefined}>
           {onStep.length > 0 && (
             <>
               <div className="dd-podium__people">
@@ -209,10 +209,10 @@ function ViewersChoiceCard({
         <span className="dd-vc__heart" aria-hidden="true">
           ♥
         </span>{' '}
-        Viewer's Choice
+        Выбор зрителей
       </h2>
       {winners.length === 0 ? (
-        <p className="dd-results__muted">No likes yet.</p>
+        <p className="dd-results__muted">Лайков пока нет.</p>
       ) : (
         <div className="dd-vc__winners">
           {winners.map((w) => {
@@ -227,7 +227,7 @@ function ViewersChoiceCard({
                 </Link>
                 <span className="dd-podium__students">{p.students.map((s) => s.name).join(', ')}</span>
                 <span className="dd-vc__count">
-                  {w.likes} {w.likes === 1 ? 'like' : 'likes'}
+                  {w.likes} {plural(w.likes, ['лайк', 'лайка', 'лайков'])}
                 </span>
               </div>
             )
@@ -235,8 +235,8 @@ function ViewersChoiceCard({
         </div>
       )}
       <p className="dd-results__muted dd-vc__foot">
-        {likeCount} likes · {viewerCount} {viewerCount === 1 ? 'viewer' : 'viewers'}
-        {winners.length > 1 ? ' · a tie' : ''}
+        {likeCount} {plural(likeCount, ['лайк', 'лайка', 'лайков'])} · {viewerCount} {plural(viewerCount, ['зритель', 'зрителя', 'зрителей'])}
+        {winners.length > 1 ? ' · ничья' : ''}
       </p>
     </div>
   )
@@ -261,11 +261,11 @@ function JuryRow({ row, presenter, results, showGaps }: { row: DemoDayJuryRow; p
           <span className="dd-rank__students">{presenter.students.map((s) => s.name).join(', ')}</span>
         </span>
         {showGaps && !row.complete && (
-          <span className="dd-rank__badge" title={`${row.missing} jury ${row.missing === 1 ? 'score' : 'scores'} missing`}>
-            {scored ? `${row.missing} missing` : 'Not scored'}
+          <span className="dd-rank__badge" title={`Не хватает оценок жюри: ${row.missing}`}>
+            {scored ? `не хватает ${row.missing}` : 'Нет оценок'}
           </span>
         )}
-        {!showGaps && !scored && <span className="dd-rank__badge dd-rank__badge--muted">Not scored</span>}
+        {!showGaps && !scored && <span className="dd-rank__badge dd-rank__badge--muted">Нет оценок</span>}
         <span className="dd-rank__score">{scored ? row.juryScore!.toFixed(1) : ''}</span>
         {scored && (
           <span className={`dd-rank__chevron ${open ? 'dd-rank__chevron--open' : ''}`} aria-hidden="true">
@@ -304,12 +304,12 @@ function JudgeBreakdown({ presenterId, results }: { presenterId: string; results
     results.scores!.find((s) => s.presenterId === presenterId && s.judgeId === judgeId && s.criterionId === criterionId)?.value
   return (
     <div className="dd-judges">
-      <p className="dd-results__label">By judge (admins only)</p>
+      <p className="dd-results__label">По судьям (только для администраторов)</p>
       <div className="dd-judges__wrap">
         <table className="dd-judges__table">
           <thead>
             <tr>
-              <th>Judge</th>
+              <th>Судья</th>
               {results.criteria.map((c) => (
                 <th key={c.id}>{c.name}</th>
               ))}
@@ -363,10 +363,10 @@ function formatAverage(n: number) {
 
 function ResultsSkeleton({ slow }: { slow: boolean }) {
   return (
-    <SkeletonGroup className="dd-results" label="Loading results…">
+    <SkeletonGroup className="dd-results" label="Загружаем результаты…">
       <Skeleton width={140} height={12} />
       <Skeleton width="60%" height={32} />
-      {slow && <p className="dd-results__muted">Waking the server up — the first load can take up to half a minute.</p>}
+      {slow && <p className="dd-results__muted">Будим сервер — первая загрузка может занять до полминуты.</p>}
       <Skeleton height={300} radius={18} />
       <Skeleton height={360} radius={18} />
     </SkeletonGroup>

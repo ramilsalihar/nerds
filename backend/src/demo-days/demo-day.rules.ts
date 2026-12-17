@@ -106,22 +106,22 @@ export const RUBRIC_LIMITS = { goal: 500, label: 120, notes: 10, note: 300, emph
 // Returns a reason the rubric can't be saved, or null when it's fine.
 // Bands are optional, but when present they must cover 1–10 in order with no gaps.
 export function rubricProblem(rubric: Rubric): string | null {
-  if ((rubric.goal?.length ?? 0) > RUBRIC_LIMITS.goal) return `Goal is longer than ${RUBRIC_LIMITS.goal} characters`;
-  if ((rubric.emphasis?.length ?? 0) > RUBRIC_LIMITS.emphasis) return `Key point is longer than ${RUBRIC_LIMITS.emphasis} characters`;
-  if (rubric.notes.length > RUBRIC_LIMITS.notes) return `At most ${RUBRIC_LIMITS.notes} notes`;
-  if (rubric.notes.some((n) => !n.trim())) return 'Notes can\'t be empty';
-  if (rubric.notes.some((n) => n.length > RUBRIC_LIMITS.note)) return `Each note must be ${RUBRIC_LIMITS.note} characters or fewer`;
+  if ((rubric.goal?.length ?? 0) > RUBRIC_LIMITS.goal) return `Цель длиннее ${RUBRIC_LIMITS.goal} символов`;
+  if ((rubric.emphasis?.length ?? 0) > RUBRIC_LIMITS.emphasis) return `Главное длиннее ${RUBRIC_LIMITS.emphasis} символов`;
+  if (rubric.notes.length > RUBRIC_LIMITS.notes) return `Не больше ${RUBRIC_LIMITS.notes} заметок`;
+  if (rubric.notes.some((n) => !n.trim())) return 'Заметки не могут быть пустыми';
+  if (rubric.notes.some((n) => n.length > RUBRIC_LIMITS.note)) return `Каждая заметка — не длиннее ${RUBRIC_LIMITS.note} символов`;
 
   let next = SCORE_MIN;
   for (const band of rubric.bands) {
-    if (!Number.isInteger(band.from) || !Number.isInteger(band.to)) return 'Score bands use whole numbers';
-    if (band.from !== next) return `Score bands must start at ${next} (they cover ${SCORE_MIN}–${SCORE_MAX} in order, with no gaps)`;
-    if (band.to < band.from) return `Score band ${band.from}–${band.to} runs backwards`;
-    if (!band.label.trim()) return `Score band ${band.from}–${band.to} needs a meaning`;
-    if (band.label.length > RUBRIC_LIMITS.label) return `Meaning of ${band.from}–${band.to} is longer than ${RUBRIC_LIMITS.label} characters`;
+    if (!Number.isInteger(band.from) || !Number.isInteger(band.to)) return 'Диапазоны шкалы задаются целыми числами';
+    if (band.from !== next) return `Следующий диапазон шкалы должен начинаться с ${next} (диапазоны покрывают ${SCORE_MIN}–${SCORE_MAX} по порядку, без пропусков)`;
+    if (band.to < band.from) return `В диапазоне ${band.from}–${band.to} конец меньше начала`;
+    if (!band.label.trim()) return `Для диапазона ${band.from}–${band.to} нужно описание`;
+    if (band.label.length > RUBRIC_LIMITS.label) return `Описание диапазона ${band.from}–${band.to} длиннее ${RUBRIC_LIMITS.label} символов`;
     next = band.to + 1;
   }
-  if (rubric.bands.length > 0 && next !== SCORE_MAX + 1) return `Score bands must end at ${SCORE_MAX}`;
+  if (rubric.bands.length > 0 && next !== SCORE_MAX + 1) return `Шкала должна заканчиваться на ${SCORE_MAX}`;
   return null;
 }
 
@@ -195,20 +195,20 @@ export interface CriterionInput {
 
 // Returns a reason the list can't be saved, or null when it's fine.
 export function criteriaProblem(criteria: CriterionInput[]): string | null {
-  if (criteria.length === 0) return 'Add at least one criterion';
-  if (criteria.length > MAX_CRITERIA) return `At most ${MAX_CRITERIA} criteria`;
+  if (criteria.length === 0) return 'Добавьте хотя бы один критерий';
+  if (criteria.length > MAX_CRITERIA) return `Не больше ${MAX_CRITERIA} критериев`;
   const names = new Set<string>();
   for (const c of criteria) {
     const name = c.name.trim();
-    if (!name) return 'Every criterion needs a name';
+    if (!name) return 'У каждого критерия должно быть название';
     const key = name.toLowerCase();
-    if (names.has(key)) return `"${name}" is listed twice`;
+    if (names.has(key)) return `«${name}» указан дважды`;
     names.add(key);
-    if (!Number.isInteger(c.weight) || c.weight < 1 || c.weight > 100) return `Weight of "${name}" must be a whole number from 1 to 100`;
-    if (!Number.isInteger(c.maxScore) || c.maxScore < 1 || c.maxScore > 100) return `Max score of "${name}" must be a whole number from 1 to 100`;
+    if (!Number.isInteger(c.weight) || c.weight < 1 || c.weight > 100) return `Вес «${name}» должен быть целым числом от 1 до 100`;
+    if (!Number.isInteger(c.maxScore) || c.maxScore < 1 || c.maxScore > 100) return `Макс. оценка «${name}» должна быть целым числом от 1 до 100`;
   }
   const total = criteria.reduce((sum, c) => sum + c.weight, 0);
-  if (total !== 100) return `Weights add up to ${total}%. They must add up to 100%.`;
+  if (total !== 100) return `Сумма весов — ${total}%, а должна быть 100%.`;
   return null;
 }
 

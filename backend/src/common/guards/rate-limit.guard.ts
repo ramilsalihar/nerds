@@ -41,7 +41,7 @@ export class RateLimitGuard implements CanActivate {
     }
     entry.count += 1;
     if (entry.count > options.limit) {
-      throw new HttpException('Too many requests. Please wait a moment and try again.', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException('Слишком много запросов. Подождите немного и попробуйте снова.', HttpStatus.TOO_MANY_REQUESTS);
     }
     return true;
   }

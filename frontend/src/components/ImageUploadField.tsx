@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Button } from './Button'
 import { uploadImage } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { plural } from '../lib/format'
 import { ACCEPTED_IMAGE_TYPES, MAX_UPLOAD_BYTES, resizeImage } from '../lib/image'
 import './ImageUploadField.css'
 
@@ -14,7 +15,7 @@ interface ImageUploadFieldProps {
   onBusyChange?: (busy: boolean) => void
 }
 
-export function ImageUploadField({ value, onChange, max, label = 'Screenshots', firstImageIsPreview = false, onBusyChange }: ImageUploadFieldProps) {
+export function ImageUploadField({ value, onChange, max, label = 'Скриншоты', firstImageIsPreview = false, onBusyChange }: ImageUploadFieldProps) {
   const { token } = useAuth()
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(0)
@@ -34,12 +35,12 @@ export function ImageUploadField({ value, onChange, max, label = 'Screenshots', 
     e.target.value = ''
     setError(null)
     if (files.length > remaining) {
-      setError(`You can add ${remaining} more image${remaining === 1 ? '' : 's'} (max ${max}).`)
+      setError(`Можно добавить ещё ${remaining} ${plural(remaining, ['изображение', 'изображения', 'изображений'])} (максимум ${max}).`)
       return
     }
     const bad = files.find((f) => !ACCEPTED_IMAGE_TYPES.includes(f.type))
     if (bad) {
-      setError(`"${bad.name}" isn't a JPEG, PNG or WebP image.`)
+      setError(`«${bad.name}» — не изображение JPEG, PNG или WebP.`)
       return
     }
 
@@ -48,7 +49,7 @@ export function ImageUploadField({ value, onChange, max, label = 'Screenshots', 
     for (const file of files) {
       try {
         const blob = await resizeImage(file)
-        if (blob.size > MAX_UPLOAD_BYTES) throw new Error(`"${file.name}" is still over 5 MB after resizing.`)
+        if (blob.size > MAX_UPLOAD_BYTES) throw new Error(`«${file.name}» больше 5 МБ даже после уменьшения.`)
         const { url } = await uploadImage(blob, token)
         uploaded.push(url)
       } catch (err) {
@@ -66,22 +67,22 @@ export function ImageUploadField({ value, onChange, max, label = 'Screenshots', 
         {label} ({value.length}/{max})
       </span>
       {firstImageIsPreview && (
-        <p className="image-upload__hint">The first image you upload will be your project's preview on the dashboard. If you remove it, the next image becomes the preview.</p>
+        <p className="image-upload__hint">Первое загруженное изображение станет обложкой проекта на главной. Если удалить его, обложкой станет следующее.</p>
       )}
       {(value.length > 0 || uploading > 0) && (
         <ul className="image-upload__grid">
           {value.map((url, i) => (
             <li key={url} className="image-upload__item">
               <img src={url} alt={`${label} ${i + 1}`} />
-              {firstImageIsPreview && i === 0 && <span className="image-upload__preview">Preview image</span>}
-              <button type="button" disabled={uploading > 0} className="image-upload__remove" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(value.filter((u) => u !== url))}>
+              {firstImageIsPreview && i === 0 && <span className="image-upload__preview">Обложка</span>}
+              <button type="button" disabled={uploading > 0} className="image-upload__remove" aria-label={`Удалить: ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(value.filter((u) => u !== url))}>
                 ×
               </button>
             </li>
           ))}
           {Array.from({ length: uploading }, (_, i) => (
             <li key={`pending-${i}`} className="image-upload__item image-upload__item--pending">
-              Uploading…
+              Загрузка…
             </li>
           ))}
         </ul>
@@ -89,10 +90,10 @@ export function ImageUploadField({ value, onChange, max, label = 'Screenshots', 
       <input ref={fileInput} type="file" accept={ACCEPTED_IMAGE_TYPES.join(',')} multiple hidden onChange={handleFiles} />
       <div className="image-upload__actions">
         <Button type="button" variant="tinted" size="small" disabled={remaining <= 0 || uploading > 0} onClick={() => fileInput.current?.click()}>
-          Upload images
+          Загрузить изображения
         </Button>
       </div>
-      <p className="image-upload__hint">JPEG, PNG or WebP, up to 5 MB. Images are resized to 1600px.</p>
+      <p className="image-upload__hint">JPEG, PNG или WebP, до 5 МБ. Изображения уменьшаются до 1600 px.</p>
       {error && <p className="image-upload__error">{error}</p>}
     </div>
   )

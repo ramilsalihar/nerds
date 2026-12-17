@@ -59,7 +59,7 @@ export function DemoDayLike() {
           <h1 className="dd-like__title">{OFFLINE_TITLE}</h1>
           <p className="dd-like__muted">{OFFLINE_BODY}</p>
           <Button variant="tinted" onClick={refresh}>
-            Try again
+            Попробовать снова
           </Button>
         </div>
       </Screen>
@@ -70,8 +70,8 @@ export function DemoDayLike() {
     return (
       <Screen>
         <div className="dd-like__center">
-          <h1 className="dd-like__title">Demo day not found</h1>
-          <p className="dd-like__muted">Check that you scanned the code on the big screen.</p>
+          <h1 className="dd-like__title">Demo Day не найден</h1>
+          <p className="dd-like__muted">Проверьте, что вы отсканировали код с большого экрана.</p>
         </div>
       </Screen>
     )
@@ -81,7 +81,7 @@ export function DemoDayLike() {
     return (
       <Screen>
         <div className="dd-like__center" role="status">
-          <p className="dd-like__muted">{slow ? 'Waking the server up — this can take up to half a minute…' : 'Loading…'}</p>
+          <p className="dd-like__muted">{slow ? 'Будим сервер — это может занять до полминуты…' : 'Загрузка…'}</p>
         </div>
       </Screen>
     )
@@ -149,16 +149,16 @@ function JoinForm({ demoDay, onJoined }: { demoDay: DemoDay; onJoined: (token: s
     <div className="dd-like__join">
       <h1 className="dd-like__title">{demoDay.title}</h1>
       {closed ? (
-        <p className="dd-like__notice">Voting has closed. Thanks for coming — results are announced on stage!</p>
+        <p className="dd-like__notice">Голосование закрыто. Спасибо, что пришли — результаты объявят со сцены!</p>
       ) : (
         <>
           <p className="dd-like__muted">
-            Enter your name to like up to {demoDay.maxLikesPerViewer} projects. No account needed.
+            Введите имя, чтобы лайкнуть до {demoDay.maxLikesPerViewer} проектов. Регистрация не нужна.
           </p>
           <form className="dd-like__form" onSubmit={submit}>
             <TextField
               id="viewer-name"
-              label="Your name"
+              label="Ваше имя"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
@@ -169,7 +169,7 @@ function JoinForm({ demoDay, onJoined }: { demoDay: DemoDay; onJoined: (token: s
             {!codeFromLink && (
               <TextField
                 id="viewer-code"
-                label="Code from the big screen"
+                label="Код с большого экрана"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 maxLength={20}
@@ -180,7 +180,7 @@ function JoinForm({ demoDay, onJoined }: { demoDay: DemoDay; onJoined: (token: s
             )}
             {error && <p className="dd-like__error">{error}</p>}
             <Button type="submit" variant="filled" disabled={busy || !name.trim() || !code.trim()} className="dd-like__submit">
-              {busy ? 'Joining…' : 'Start liking'}
+              {busy ? 'Входим…' : 'Начать голосовать'}
             </Button>
           </form>
         </>
@@ -231,12 +231,12 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
     <div className="dd-like__voting">
       <header className="dd-like__header">
         <div>
-          <p className="dd-like__hello">Hi, {me.name}</p>
+          <p className="dd-like__hello">Привет, {me.name}</p>
           <h1 className="dd-like__title dd-like__title--small">{demoDay.title}</h1>
         </div>
         {open && (
           <span className={`dd-like__left ${left === 0 ? 'dd-like__left--none' : ''}`} aria-live="polite">
-            {left} of {me.maxLikes} left
+            Осталось {left} из {me.maxLikes}
           </span>
         )}
       </header>
@@ -264,7 +264,7 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
                 {isOnStage ? (
                   <span className="dd-like__now">
                     <span className="dd-like__now-dot" aria-hidden="true" />
-                    On stage now · #{p.position}
+                    Сейчас на сцене · №{p.position}
                   </span>
                 ) : (
                   <span className="dd-like__position">#{p.position}</span>
@@ -276,7 +276,7 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
                 type="button"
                 className={`dd-like__heart ${isLiked ? 'dd-like__heart--on' : ''}`}
                 aria-pressed={isLiked}
-                aria-label={isLiked ? `Remove like from ${p.project.title}` : `Like ${p.project.title}`}
+                aria-label={isLiked ? `Убрать лайк с ${p.project.title}` : `Лайкнуть ${p.project.title}`}
                 disabled={blocked || pending !== null}
                 onClick={() => toggle(p)}
               >
@@ -291,12 +291,12 @@ function LikeList({ demoDay, me, token, onMe }: { demoDay: DemoDay; me: DemoDayV
 }
 
 function StatusNotice({ status, left }: { status: DemoDay['status']; left: number }) {
-  if (status === 'published') return <p className="dd-like__notice">You're in! Voting opens soon — this page updates by itself.</p>
+  if (status === 'published') return <p className="dd-like__notice">Вы в игре! Голосование скоро откроется — страница обновится сама.</p>
   if (status === 'voting_closed' || status === 'results_published') {
-    return <p className="dd-like__notice">Voting has closed. Thanks for taking part — results are announced on stage!</p>
+    return <p className="dd-like__notice">Голосование закрыто. Спасибо за участие — результаты объявят со сцены!</p>
   }
   if (status === 'voting_open' && left === 0) {
-    return <p className="dd-like__notice dd-like__notice--soft">All likes used. Tap a filled heart to remove a like and pick another project.</p>
+    return <p className="dd-like__notice dd-like__notice--soft">Все лайки использованы. Нажмите на закрашенное сердечко, чтобы убрать лайк и выбрать другой проект.</p>
   }
   return null
 }

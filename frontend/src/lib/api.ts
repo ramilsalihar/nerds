@@ -48,8 +48,17 @@ export function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   return request<T>(path, options)
 }
 
+// fetch() rejects with an English "Failed to fetch" when the network is down; show our own text instead.
+async function send(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${API_URL}${path}`, init)
+  } catch {
+    throw new Error('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.')
+  }
+}
+
 async function request<T>(path: string, { method = 'GET', body, token, headers }: ApiOptions): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await send(path, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -78,7 +87,7 @@ async function request<T>(path: string, { method = 'GET', body, token, headers }
 async function uploadFile(path: string, file: Blob, filename: string, token: string | null): Promise<{ url: string }> {
   const form = new FormData()
   form.append('file', file, filename)
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await send(path, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,

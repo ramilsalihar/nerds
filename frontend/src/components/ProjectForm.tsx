@@ -90,10 +90,10 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
       {!lockStudent && (
         <div className="project-form__field">
           <label className="project-form__label" htmlFor="studentId">
-            Student
+            Студент
           </label>
           <select id="studentId" className="project-form__select" value={studentId} onChange={(e) => setStudentId(e.target.value)} required>
-            {students.length === 0 && <option value="">No students yet — add one first</option>}
+            {students.length === 0 && <option value="">Студентов пока нет — сначала добавьте студента</option>}
             {students.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -104,7 +104,7 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
       )}
       <div className="project-form__field">
         <label className="project-form__label" htmlFor="projectType">
-          Project type
+          Тип проекта
         </label>
         <select id="projectType" className="project-form__select" value={type} onChange={(e) => setType(e.target.value as ProjectType)}>
           {(Object.keys(PROJECT_TYPE_LABEL) as ProjectType[]).map((t) => (
@@ -115,19 +115,19 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
         </select>
         <p className="project-form__hint">
           {type === 'startup'
-            ? 'Scored on traction: users and revenue. Startup revenue counts 10× — it is much harder to earn.'
-            : 'Client work: scored on what the client paid. Users count is not scored.'}
+            ? 'Оценивается по тракшну: пользователи и выручка. Выручка стартапа считается ×10 — её гораздо труднее заработать.'
+            : 'Работа на клиента: оценивается по сумме, которую заплатил клиент. Число пользователей не учитывается.'}
         </p>
       </div>
-      <TextField id="title" label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
-      <Textarea id="description" label="Description" required value={description} onChange={(e) => setDescription(e.target.value)} />
+      <TextField id="title" label="Название" required value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Textarea id="description" label="Описание" required value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="project-form__row">
-        <TextField id="repoUrl" label="GitHub repo URL (optional)" type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
-        <TextField id="liveUrl" label="Live demo URL (optional)" type="url" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} />
+        <TextField id="repoUrl" label="Ссылка на репозиторий GitHub (необязательно)" type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
+        <TextField id="liveUrl" label="Ссылка на демо (необязательно)" type="url" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} />
       </div>
       <TextField
         id="videoUrl"
-        label="Project overview video — YouTube link (optional)"
+        label="Видеообзор проекта — ссылка на YouTube (необязательно)"
         type="url"
         value={videoUrl}
         onChange={(e) => setVideoUrl(e.target.value)}
@@ -137,15 +137,15 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
       {isAdmin && (
         <div className="project-form__field project-form__field--inline">
           <label className="project-form__label" htmlFor="deployed">
-            Deployed
+            Запущен
           </label>
-          <Switch checked={deployed} onChange={setDeployed} label="Deployed" />
+          <Switch checked={deployed} onChange={setDeployed} label="Запущен" />
         </div>
       )}
       <div className="project-form__row">
         <TextField
           id="usersCount"
-          label="Users count"
+          label="Число пользователей"
           type="number"
           min={0}
           value={usersCount}
@@ -153,7 +153,7 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
         />
         <TextField
           id="revenueAmount"
-          label="Revenue (USD)"
+          label="Выручка (USD)"
           type="number"
           min={0}
           step="0.01"
@@ -164,18 +164,18 @@ export function ProjectForm({ students, project, lockStudent = false, onSuccess,
       {!isAdmin && (
         <p className="project-form__hint">
           {isEdit
-            ? `Set by an admin: ${project!.deployed ? 'Deployed' : 'Not deployed'}`
-            : 'An admin will mark the project as deployed.'}
+            ? `Задаёт администратор: ${project!.deployed ? 'запущен' : 'не запущен'}`
+            : 'Администратор отметит, что проект запущен.'}
         </p>
       )}
       {error && <p className="project-form__error">{error}</p>}
       <div className="project-form__actions">
         <Button type="submit" variant="filled" disabled={submitting || imagesBusy || deckBusy || !studentId}>
-          {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Create project'}
+          {submitting ? 'Сохраняем…' : isEdit ? 'Сохранить изменения' : 'Создать проект'}
         </Button>
         {onCancel && (
           <Button type="button" variant="plain" onClick={onCancel}>
-            Cancel
+            Отмена
           </Button>
         )}
       </div>

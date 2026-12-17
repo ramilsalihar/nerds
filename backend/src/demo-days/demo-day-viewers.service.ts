@@ -13,14 +13,14 @@ export class DemoDayViewersService {
       where: { id: demoDayId },
       select: { status: true, joinCode: true },
     });
-    if (!demoDay || !isPubliclyVisible(demoDay.status)) throw new NotFoundException('Demo day not found');
+    if (!demoDay || !isPubliclyVisible(demoDay.status)) throw new NotFoundException('Demo Day не найден');
     if (!joinCodeMatches(demoDay.joinCode, dto.code)) {
-      throw new ForbiddenException('That code is not right. Check the code on the big screen.');
+      throw new ForbiddenException('Неверный код. Проверьте код на большом экране.');
     }
-    if (!canJoin(demoDay.status)) throw new BadRequestException('Voting has closed for this demo day');
+    if (!canJoin(demoDay.status)) throw new BadRequestException('Голосование на этом Demo Day закрыто');
 
     const name = cleanViewerName(dto.name);
-    if (!name) throw new BadRequestException('Enter your name');
+    if (!name) throw new BadRequestException('Введите ваше имя');
 
     const token = newViewerToken();
     const viewer = await this.prisma.demoDayViewer.create({
@@ -53,8 +53,8 @@ export class DemoDayViewersService {
         tx.demoDay.findUniqueOrThrow({ where: { id: viewer.demoDayId }, select: { status: true, maxLikesPerViewer: true } }),
         tx.demoDayPresenter.findUnique({ where: { id: presenterId }, select: { demoDayId: true } }),
       ]);
-      if (!presenter || presenter.demoDayId !== viewer.demoDayId) throw new NotFoundException('Presenter not found');
-      if (!canLike(demoDay.status)) throw new BadRequestException('Voting is not open');
+      if (!presenter || presenter.demoDayId !== viewer.demoDayId) throw new NotFoundException('Выступающие не найдены');
+      if (!canLike(demoDay.status)) throw new BadRequestException('Голосование ещё не открыто');
 
       const existing = await tx.demoDayLike.findUnique({
         where: { viewerId_presenterId: { viewerId: viewer.id, presenterId } },
@@ -64,7 +64,7 @@ export class DemoDayViewersService {
 
       const used = await tx.demoDayLike.count({ where: { viewerId: viewer.id } });
       if (used >= demoDay.maxLikesPerViewer) {
-        throw new ConflictException(`You've used all ${demoDay.maxLikesPerViewer} likes. Remove one to pick another project.`);
+        throw new ConflictException(`Вы использовали все лайки (${demoDay.maxLikesPerViewer}). Уберите один, чтобы выбрать другой проект.`);
       }
       await tx.demoDayLike.create({ data: { viewerId: viewer.id, presenterId } });
     });
@@ -73,7 +73,7 @@ export class DemoDayViewersService {
 
   async unlike(viewer: DemoDayViewerContext, presenterId: string) {
     const demoDay = await this.prisma.demoDay.findUniqueOrThrow({ where: { id: viewer.demoDayId }, select: { status: true } });
-    if (!canLike(demoDay.status)) throw new BadRequestException('Voting is not open');
+    if (!canLike(demoDay.status)) throw new BadRequestException('Голосование ещё не открыто');
     await this.prisma.demoDayLike.deleteMany({ where: { viewerId: viewer.id, presenterId } });
     return this.me(viewer);
   }
@@ -91,7 +91,7 @@ export class DemoDayViewersService {
 
   async remove(demoDayId: string, viewerId: string) {
     const viewer = await this.prisma.demoDayViewer.findUnique({ where: { id: viewerId }, select: { demoDayId: true } });
-    if (!viewer || viewer.demoDayId !== demoDayId) throw new NotFoundException('Viewer not found');
+    if (!viewer || viewer.demoDayId !== demoDayId) throw new NotFoundException('Зритель не найден');
     // Their likes go too (onDelete: Cascade).
     await this.prisma.demoDayViewer.delete({ where: { id: viewerId } });
     return { deleted: true };
@@ -99,6 +99,6 @@ export class DemoDayViewersService {
 
   private async assertDemoDay(id: string) {
     const exists = await this.prisma.demoDay.findUnique({ where: { id }, select: { id: true } });
-    if (!exists) throw new NotFoundException('Demo day not found');
+    if (!exists) throw new NotFoundException('Demo Day не найден');
   }
 }

@@ -32,7 +32,7 @@ export function ProjectCardSkeleton() {
 
 export function DashboardSkeleton() {
   return (
-    <SkeletonGroup label="Loading leaderboard…" className="dashboard ds-skeleton-screen">
+    <SkeletonGroup label="Загружаем рейтинг…" className="dashboard ds-skeleton-screen">
       <div className="dashboard__header">
         <Skeleton width={180} height={30} />
         <Skeleton width={300} height={14} style={{ maxWidth: '100%' }} />
@@ -70,7 +70,7 @@ export function DashboardSkeleton() {
 
 export function ProjectDetailSkeleton() {
   return (
-    <SkeletonGroup label="Loading project…" className="project-detail ds-skeleton-screen">
+    <SkeletonGroup label="Загружаем проект…" className="project-detail ds-skeleton-screen">
       <div className="project-detail__main">
         <Card>
           <div className="project-detail__header">
@@ -123,7 +123,7 @@ export function ProjectDetailSkeleton() {
 
 export function StudentProfileSkeleton() {
   return (
-    <SkeletonGroup label="Loading profile…" className="student-profile ds-skeleton-screen">
+    <SkeletonGroup label="Загружаем профиль…" className="student-profile ds-skeleton-screen">
       <Card>
         <div className="student-profile__header">
           <Skeleton width={72} circle />
@@ -196,7 +196,7 @@ export function ListSkeleton({ rows = 4, avatar = false, actions = 0, label }: {
 }
 
 /** Labelled-field form placeholder. */
-export function FormSkeleton({ fields = 4, label = 'Loading…' }: { fields?: number; label?: string }) {
+export function FormSkeleton({ fields = 4, label = 'Загрузка…' }: { fields?: number; label?: string }) {
   return (
     <SkeletonGroup label={label} className="ds-skeleton-screen">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

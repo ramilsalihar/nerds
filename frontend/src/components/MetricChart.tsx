@@ -15,8 +15,8 @@ export function metricValueOf(project: Project, metricKey: ChartMetricKey): numb
 }
 
 function formatValue(metricKey: ChartMetricKey, value: number): string {
-  if (metricKey === 'revenueAmount') return `$${value.toLocaleString()}`
-  return value.toLocaleString()
+  if (metricKey === 'revenueAmount') return `$${value.toLocaleString('ru-RU')}`
+  return value.toLocaleString('ru-RU')
 }
 
 interface MetricChartProps {
@@ -33,7 +33,7 @@ export function MetricChart({ projects, metricKey, label }: MetricChartProps) {
 
   return (
     <div className="metric-chart">
-      <h3 className="metric-chart__title">{label} by project</h3>
+      <h3 className="metric-chart__title">{label} по проектам</h3>
       <div className="metric-chart__rows">
         {rows.map((r) => (
           <div className="metric-chart__row" key={r.id}>

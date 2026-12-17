@@ -59,9 +59,9 @@ export class UploadsService {
   }
 
   async uploadImage(file: Express.Multer.File | undefined, userId: string): Promise<{ url: string }> {
-    if (!this.cloudName) throw new ServiceUnavailableException('Image uploads are not configured on this server.');
-    if (!file) throw new BadRequestException('No file uploaded (expected form field "file").');
-    if (!detectImageKind(file.buffer)) throw new BadRequestException('Only JPEG, PNG or WebP images are allowed.');
+    if (!this.cloudName) throw new ServiceUnavailableException('Загрузка изображений на этом сервере не настроена.');
+    if (!file) throw new BadRequestException('Файл не загружен (ожидается поле формы «file»).');
+    if (!detectImageKind(file.buffer)) throw new BadRequestException('Разрешены только изображения JPEG, PNG или WebP.');
     this.checkRateLimit(userId);
 
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
@@ -78,7 +78,7 @@ export class UploadsService {
       stream.end(file.buffer);
     }).catch((err: unknown) => {
       this.logger.error(`Cloudinary upload failed: ${String(err)}`);
-      throw new ServiceUnavailableException('Image upload failed. Please try again.');
+      throw new ServiceUnavailableException('Не удалось загрузить изображение. Попробуйте ещё раз.');
     });
 
     return { url: result.secure_url };
@@ -91,16 +91,16 @@ export class UploadsService {
   }
 
   async uploadDeck(file: Express.Multer.File | undefined, userId: string): Promise<{ url: string }> {
-    if (!this.cloudName) throw new ServiceUnavailableException('Uploads are not configured on this server.');
-    if (!file) throw new BadRequestException('No file uploaded (expected form field "file").');
-    if (!isPdf(file.buffer)) throw new BadRequestException('Only PDF files are allowed.');
+    if (!this.cloudName) throw new ServiceUnavailableException('Загрузка файлов на этом сервере не настроена.');
+    if (!file) throw new BadRequestException('Файл не загружен (ожидается поле формы «file»).');
+    if (!isPdf(file.buffer)) throw new BadRequestException('Разрешены только файлы PDF.');
     this.checkRateLimit(userId);
 
     // Image type, not raw: browsers then open the PDF inline instead of downloading it.
     // Free Cloudinary plans need "Allow delivery of PDF and ZIP files" turned on.
     const result = await this.streamUpload(file.buffer, { folder: DECK_FOLDER, resource_type: 'image', format: 'pdf' }).catch((err: unknown) => {
       this.logger.error(`Cloudinary deck upload failed: ${String(err)}`);
-      throw new ServiceUnavailableException('Deck upload failed. Please try again.');
+      throw new ServiceUnavailableException('Не удалось загрузить презентацию. Попробуйте ещё раз.');
     });
     return { url: result.secure_url };
   }
@@ -129,7 +129,7 @@ export class UploadsService {
     const now = Date.now();
     const recent = (this.recentUploads.get(userId) ?? []).filter((t) => now - t < HOUR_MS);
     if (recent.length >= UPLOADS_PER_HOUR) {
-      throw new HttpException('Upload limit reached. Try again in an hour.', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException('Достигнут лимит загрузок. Попробуйте через час.', HttpStatus.TOO_MANY_REQUESTS);
     }
     recent.push(now);
     this.recentUploads.set(userId, recent);
