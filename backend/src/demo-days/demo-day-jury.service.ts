@@ -54,7 +54,7 @@ export class DemoDayJuryService {
         presenters: { orderBy: { position: 'asc' }, select: { id: true } },
       },
     });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
 
     const [scores, notes] = await Promise.all([
       this.prisma.demoDayScore.findMany({
@@ -87,7 +87,7 @@ export class DemoDayJuryService {
   async replaceCriteria(demoDayId: string, dto: ReplaceCriteriaDto) {
     await this.assertEditable(demoDayId);
     const scored = await this.prisma.demoDayScore.count({ where: { presenter: { demoDayId } } });
-    if (scored > 0) throw new ConflictException('Criteria are locked because scores have been entered.');
+    if (scored > 0) throw new ConflictException('Критерии заблокированы: уже есть оценки.');
 
     const problem = criteriaProblem(dto.criteria);
     if (problem) throw new BadRequestException(problem);
@@ -138,7 +138,7 @@ export class DemoDayJuryService {
   async addJudge(demoDayId: string, rawName: string) {
     await this.assertEditable(demoDayId);
     const name = rawName.trim();
-    if (!name) throw new BadRequestException('Enter the judge’s name');
+    if (!name) throw new BadRequestException('Введите имя судьи');
     await this.uniqueJudgeName(() => this.prisma.demoDayJudge.create({ data: { demoDayId, name } }));
     return this.sheet(demoDayId);
   }
@@ -147,7 +147,7 @@ export class DemoDayJuryService {
     await this.assertEditable(demoDayId);
     await this.assertJudge(demoDayId, judgeId);
     const name = rawName.trim();
-    if (!name) throw new BadRequestException('Enter the judge’s name');
+    if (!name) throw new BadRequestException('Введите имя судьи');
     await this.uniqueJudgeName(() => this.prisma.demoDayJudge.update({ where: { id: judgeId }, data: { name } }));
     return this.sheet(demoDayId);
   }
@@ -164,7 +164,7 @@ export class DemoDayJuryService {
   // (the target's own values win), notes likewise, and signed-in devices follow.
   async mergeJudge(demoDayId: string, sourceId: string, targetId: string) {
     await this.assertEditable(demoDayId);
-    if (sourceId === targetId) throw new BadRequestException('Pick a different judge to merge into');
+    if (sourceId === targetId) throw new BadRequestException('Выберите другого судью для объединения');
     await Promise.all([this.assertJudge(demoDayId, sourceId), this.assertJudge(demoDayId, targetId)]);
 
     await this.prisma.$transaction(async (tx) => {
@@ -207,9 +207,9 @@ export class DemoDayJuryService {
       this.prisma.demoDayJudge.findUnique({ where: { id: dto.judgeId }, select: { demoDayId: true } }),
       this.prisma.demoDayCriterion.findUnique({ where: { id: dto.criterionId }, select: { demoDayId: true, maxScore: true, name: true } }),
     ]);
-    if (presenter?.demoDayId !== demoDayId) throw new NotFoundException('Presenter not found');
-    if (judge?.demoDayId !== demoDayId) throw new NotFoundException('Judge not found');
-    if (!criterion || criterion.demoDayId !== demoDayId) throw new NotFoundException('Criterion not found');
+    if (presenter?.demoDayId !== demoDayId) throw new NotFoundException('Выступающие не найдены');
+    if (judge?.demoDayId !== demoDayId) throw new NotFoundException('Судья не найден');
+    if (!criterion || criterion.demoDayId !== demoDayId) throw new NotFoundException('Критерий не найден');
 
     const key = { presenterId: dto.presenterId, judgeId: dto.judgeId, criterionId: dto.criterionId };
 
@@ -218,7 +218,7 @@ export class DemoDayJuryService {
       return { ...key, value: null };
     }
     if (!isValidScore(dto.value, criterion.maxScore)) {
-      throw new BadRequestException(`${criterion.name}: enter a whole number from ${SCORE_MIN} to ${criterion.maxScore}`);
+      throw new BadRequestException(`${criterion.name}: введите целое число от ${SCORE_MIN} до ${criterion.maxScore}`);
     }
 
     const saved = await this.prisma.demoDayScore.upsert({
@@ -232,15 +232,15 @@ export class DemoDayJuryService {
 
   private async assertEditable(demoDayId: string) {
     const demoDay = await this.prisma.demoDay.findUnique({ where: { id: demoDayId }, select: { status: true } });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
     if (!isLineupEditable(demoDay.status)) {
-      throw new BadRequestException('Results are published, so the jury sheet is locked. Unpublish results to change it.');
+      throw new BadRequestException('Результаты опубликованы, поэтому данные жюри заблокированы. Снимите результаты с публикации, чтобы изменить их.');
     }
   }
 
   private async assertJudge(demoDayId: string, judgeId: string) {
     const judge = await this.prisma.demoDayJudge.findUnique({ where: { id: judgeId }, select: { demoDayId: true } });
-    if (!judge || judge.demoDayId !== demoDayId) throw new NotFoundException('Judge not found');
+    if (!judge || judge.demoDayId !== demoDayId) throw new NotFoundException('Судья не найден');
   }
 
   private async uniqueJudgeName(write: () => Promise<unknown>) {
@@ -248,7 +248,7 @@ export class DemoDayJuryService {
       await write();
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictException('A judge with that name already exists');
+        throw new ConflictException('Судья с таким именем уже есть');
       }
       throw err;
     }

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { tileFor } from '../lib/color'
-import { relativeTime } from '../lib/format'
+import { plural, relativeTime } from '../lib/format'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Project } from '../lib/types'
 import { DemoDayAwards } from './DemoDayAwards'
@@ -22,7 +22,7 @@ export function ProjectCard({ project, highlightLabel, highlightValue }: Project
           {project.imageUrls[0] ? (
             <>
               <img className="project-card__tile-blur" src={project.imageUrls[0]} alt="" aria-hidden="true" />
-              <img className="project-card__tile-img" src={project.imageUrls[0]} alt={`${project.title} preview`} />
+              <img className="project-card__tile-img" src={project.imageUrls[0]} alt={`Обложка проекта ${project.title}`} />
             </>
           ) : (
             project.title.charAt(0).toUpperCase()
@@ -40,7 +40,7 @@ export function ProjectCard({ project, highlightLabel, highlightValue }: Project
             navigate(`/students/${project.student!.id}`)
           }}
         >
-          by {project.student.name}
+          {project.student.name}
         </p>
       )}
       {project.demoDayAwards && project.demoDayAwards.length > 0 && (
@@ -50,18 +50,18 @@ export function ProjectCard({ project, highlightLabel, highlightValue }: Project
       )}
       {highlightLabel && (
         <p className="project-card__headline">
-          <strong>{highlightValue}</strong> {highlightLabel.toLowerCase()}
+          {highlightLabel}: <strong>{highlightValue}</strong>
         </p>
       )}
       <div className="project-card__stats">
         <span className="project-card__stat">
-          <strong>{project.likeCount}</strong> likes
+          <strong>{project.likeCount}</strong> {plural(project.likeCount, ['лайк', 'лайка', 'лайков'])}
         </span>
         <span className="project-card__stat">
-          <strong>{project.score}</strong> score
+          <strong>{project.score}</strong> {plural(project.score, ['очко', 'очка', 'очков'])}
         </span>
         <span className={`project-card__type project-card__type--${project.type}`}>{PROJECT_TYPE_LABEL[project.type]}</span>
-        {project.deployed && <span className="project-card__badge">Deployed</span>}
+        {project.deployed && <span className="project-card__badge">Запущен</span>}
         <span className="project-card__stat project-card__stat--muted">{relativeTime(project.createdAt)}</span>
       </div>
     </Link>

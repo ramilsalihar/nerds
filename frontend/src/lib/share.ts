@@ -46,18 +46,18 @@ export function platformShareUrl(platform: SharePlatform, url: string, text: str
 // someone else's work.
 export function ownerCaptions(project: Pick<Project, 'title' | 'rank'>): string[] {
   const captions = [
-    `I built ${project.title} 🚀 Check it out and leave a like!`,
-    `Shipped my project ${project.title}. Would love your feedback 🙌`,
+    `Я сделал ${project.title} 🚀 Загляни и поставь лайк!`,
+    `Запустил свой проект ${project.title}. Буду рад отзывам 🙌`,
   ]
   if (project.rank && project.rank <= 10) {
-    captions.unshift(`${project.title} is #${project.rank} on the nerds leaderboard 🏆 Help me climb higher!`)
+    captions.unshift(`${project.title} — №${project.rank} в рейтинге nerds 🏆 Помоги подняться выше!`)
   }
   return captions
 }
 
 export function viewerCaption(project: Pick<Project, 'title' | 'student'>): string {
-  const by = project.student ? ` by ${project.student.name}` : ''
-  return `Check out ${project.title}${by} 👀`
+  const by = project.student ? ` от ${project.student.name}` : ''
+  return `Зацени ${project.title}${by} 👀`
 }
 
 export async function copyText(text: string): Promise<boolean> {

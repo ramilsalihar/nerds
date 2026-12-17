@@ -29,7 +29,7 @@ export class UsersService {
 
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id }, select: SAFE_USER_SELECT });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Пользователь не найден');
     return user;
   }
 
@@ -43,7 +43,7 @@ export class UsersService {
 
   async createStudent(dto: CreateStudentDto) {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
-    if (existing) throw new ConflictException('Email already registered');
+    if (existing) throw new ConflictException('Эта почта уже зарегистрирована');
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = await this.prisma.user.create({
@@ -65,15 +65,15 @@ export class UsersService {
 
   async setStatus(id: string, status: typeof UserStatus.approved | typeof UserStatus.rejected) {
     const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('User not found');
-    if (user.role !== Role.student) throw new ForbiddenException('Only student accounts can be approved or rejected');
+    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (user.role !== Role.student) throw new ForbiddenException('Подтверждать и отклонять можно только аккаунты студентов');
 
     return this.prisma.user.update({ where: { id }, data: { status }, select: SAFE_USER_SELECT });
   }
 
   async updateProfile(id: string, dto: UpdateProfileDto) {
     const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Пользователь не найден');
 
     return this.prisma.user.update({
       where: { id },
@@ -108,8 +108,8 @@ export class UsersService {
       where: { id },
       include: { projects: { select: { id: true, imageUrls: true } } },
     });
-    if (!user) throw new NotFoundException('User not found');
-    if (user.role !== Role.student) throw new ForbiddenException('Only student accounts can be deleted');
+    if (!user) throw new NotFoundException('Пользователь не найден');
+    if (user.role !== Role.student) throw new ForbiddenException('Удалять можно только аккаунты студентов');
 
     const projectIds = user.projects.map((p) => p.id);
     await this.prisma.$transaction([

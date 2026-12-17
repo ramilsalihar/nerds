@@ -39,10 +39,10 @@ export function Register() {
     return (
       <div className="auth-form">
         <Card>
-          <h1 className="auth-form__title">Registration submitted</h1>
+          <h1 className="auth-form__title">Заявка отправлена</h1>
           <p style={{ color: 'var(--label-secondary)' }}>{submitted}</p>
           <p className="auth-form__switch">
-            <Link to="/login">Back to log in</Link>
+            <Link to="/login">Вернуться ко входу</Link>
           </p>
         </Card>
       </div>
@@ -52,12 +52,12 @@ export function Register() {
   return (
     <div className="auth-form">
       <Card>
-        <h1 className="auth-form__title">Register as a student</h1>
+        <h1 className="auth-form__title">Регистрация студента</h1>
         <form className="auth-form__fields" onSubmit={handleSubmit}>
-          <TextField id="name" label="Full name" required value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField id="name" label="Имя и фамилия" required value={name} onChange={(e) => setName(e.target.value)} />
           <TextField
             id="email"
-            label="Email"
+            label="Эл. почта"
             type="email"
             required
             value={email}
@@ -65,7 +65,7 @@ export function Register() {
           />
           <TextField
             id="password"
-            label="Password"
+            label="Пароль"
             type="password"
             minLength={8}
             required
@@ -74,14 +74,14 @@ export function Register() {
           />
           <TextField
             id="className"
-            label="Class / cohort"
+            label="Класс / поток"
             required
             value={className}
             onChange={(e) => setClassName(e.target.value)}
           />
           <TextField
             id="graduationYear"
-            label="Year of graduation"
+            label="Год выпуска"
             type="number"
             min={1900}
             required
@@ -90,11 +90,11 @@ export function Register() {
           />
           {error && <p className="auth-form__error">{error}</p>}
           <Button type="submit" variant="filled" disabled={submitting}>
-            {submitting ? 'Submitting…' : 'Submit registration'}
+            {submitting ? 'Отправляем…' : 'Отправить заявку'}
           </Button>
         </form>
         <p className="auth-form__switch">
-          Already approved? <Link to="/login">Log in</Link>
+          Уже подтверждены? <Link to="/login">Войти</Link>
         </p>
       </Card>
     </div>

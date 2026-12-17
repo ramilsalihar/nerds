@@ -76,31 +76,31 @@ export function Sidebar() {
 
   return (
     <div className="sidebar-rail">
-      <nav className="sidebar" aria-label="Main navigation">
+      <nav className="sidebar" aria-label="Основная навигация">
         <div className="sidebar__group">
           <div className="sidebar__logo-row">
             <div className="sidebar__logo">n</div>
             <span className="sidebar__wordmark">nerds</span>
           </div>
-          <SidebarLink to="/" label="Dashboard" icon={<HomeIcon />} end />
+          <SidebarLink to="/" label="Главная" icon={<HomeIcon />} end />
           <SidebarLink to="/demo-day" label="Demo Day" icon={<StageIcon />} />
-          {user?.role === 'admin' && <SidebarLink to="/projects" label="Projects" icon={<ProjectsIcon />} />}
-          {user?.role === 'admin' && <SidebarLink to="/students" label="Students" icon={<StudentsIcon />} />}
-          {user?.role === 'admin' && <SidebarLink to="/admin/demo-days" label="Demo Days" icon={<DemoDayIcon />} />}
-          {user?.role === 'admin' && <SidebarLink to="/settings" label="Settings" icon={<SettingsIcon />} />}
-          {user?.role === 'student' && <SidebarLink to="/profile" label="My profile" icon={<StudentsIcon />} />}
+          {user?.role === 'admin' && <SidebarLink to="/projects" label="Проекты" icon={<ProjectsIcon />} />}
+          {user?.role === 'admin' && <SidebarLink to="/students" label="Студенты" icon={<StudentsIcon />} />}
+          {user?.role === 'admin' && <SidebarLink to="/admin/demo-days" label="Управление Demo Day" icon={<DemoDayIcon />} />}
+          {user?.role === 'admin' && <SidebarLink to="/settings" label="Настройки" icon={<SettingsIcon />} />}
+          {user?.role === 'student' && <SidebarLink to="/profile" label="Мой профиль" icon={<StudentsIcon />} />}
         </div>
 
         <div className="sidebar__group">
           {user ? (
-            <button className="sidebar__item" title="Log out" onClick={logout}>
+            <button className="sidebar__item" title="Выйти" onClick={logout}>
               <span className="sidebar__icon">
                 <LogoutIcon />
               </span>
-              <span className="sidebar__label">Log out</span>
+              <span className="sidebar__label">Выйти</span>
             </button>
           ) : (
-            <SidebarLink to="/login" label="Log in" icon={<LoginIcon />} />
+            <SidebarLink to="/login" label="Войти" icon={<LoginIcon />} />
           )}
         </div>
       </nav>

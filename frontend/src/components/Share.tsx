@@ -98,12 +98,12 @@ export function ShareLinkButton({
   return (
     <div className={`share__anchor ${fullWidth ? 'share__anchor--full' : ''}`} ref={ref}>
       <Button variant="tinted" size={size} style={fullWidth ? { width: '100%' } : undefined} onClick={onClick} aria-expanded={open}>
-        ↗ Share
+        ↗ Поделиться
       </Button>
       {open && (
         <div className="share__menu" role="menu">
           <button type="button" className="share__copy" onClick={() => copy(url)}>
-            {copied ? '✓ Link copied' : 'Copy link'}
+            {copied ? '✓ Ссылка скопирована' : 'Копировать ссылку'}
           </button>
           <PlatformLinks url={url} text={text} />
         </div>
@@ -114,7 +114,7 @@ export function ShareLinkButton({
 
 // Owner-facing card: shows the exact preview others will see, suggests a
 // caption, and makes posting one click.
-export function ShareCard({ project, heading = 'Share your project' }: { project: ShareProject; heading?: string }) {
+export function ShareCard({ project, heading = 'Поделитесь проектом' }: { project: ShareProject; heading?: string }) {
   const captions = ownerCaptions(project)
   const [captionIndex, setCaptionIndex] = useState(0)
   const [previewOk, setPreviewOk] = useState(true)
@@ -140,14 +140,14 @@ export function ShareCard({ project, heading = 'Share your project' }: { project
     <div className="share-card">
       <div className="share-card__header">
         <h2 className="share-card__title">{heading}</h2>
-        <p className="share-card__subtitle">Every like from a share helps you climb the leaderboard.</p>
+        <p className="share-card__subtitle">Каждый лайк по вашей ссылке поднимает вас в рейтинге.</p>
       </div>
 
       {previewOk && (
         <img
           className="share-card__preview"
           src={image}
-          alt="Preview of how your link looks when shared"
+          alt="Так будет выглядеть ваша ссылка в соцсетях"
           onError={() => setPreviewOk(false)}
         />
       )}
@@ -155,12 +155,12 @@ export function ShareCard({ project, heading = 'Share your project' }: { project
       <div className="share-card__link">
         <span className="share-card__url">{url.replace(/^https?:\/\//, '')}</span>
         <Button variant="plain" size="small" onClick={() => copyLink(url)}>
-          {linkCopied ? '✓ Copied' : 'Copy'}
+          {linkCopied ? '✓ Скопировано' : 'Копировать'}
         </Button>
       </div>
 
       <fieldset className="share-card__captions">
-        <legend className="share-card__label">Pick a caption</legend>
+        <legend className="share-card__label">Выберите подпись</legend>
         {captions.map((c, i) => (
           <label key={c} className={`share-card__caption ${i === captionIndex ? 'share-card__caption--active' : ''}`}>
             <input type="radio" name={`caption-${project.id}`} checked={i === captionIndex} onChange={() => setCaptionIndex(i)} />
@@ -170,14 +170,14 @@ export function ShareCard({ project, heading = 'Share your project' }: { project
       </fieldset>
 
       <Button variant="filled" style={{ width: '100%' }} onClick={share}>
-        {postCopied ? '✓ Caption + link copied' : canNativeShare() ? 'Share' : 'Copy caption + link'}
+        {postCopied ? '✓ Подпись и ссылка скопированы' : canNativeShare() ? 'Поделиться' : 'Копировать подпись и ссылку'}
       </Button>
 
       <PlatformLinks url={url} text={caption} />
 
       {previewOk && (
         <a className="share-card__download" href={image} download={`${project.title}.png`}>
-          Download image for Instagram or Stories
+          Скачать картинку для Instagram или Stories
         </a>
       )}
     </div>

@@ -57,7 +57,7 @@ export class UsersController {
   @Patch(':id')
   updateProfile(@Param('id') id: string, @Body() dto: UpdateProfileDto, @CurrentUser() user: AuthenticatedUser) {
     if (user.role !== Role.admin && user.id !== id) {
-      throw new ForbiddenException('You can only edit your own profile');
+      throw new ForbiddenException('Можно редактировать только свой профиль');
     }
     return this.usersService.updateProfile(id, dto);
   }

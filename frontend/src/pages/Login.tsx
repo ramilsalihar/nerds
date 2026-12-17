@@ -29,11 +29,11 @@ export function Login() {
   return (
     <div className="auth-form">
       <Card>
-        <h1 className="auth-form__title">Log in</h1>
+        <h1 className="auth-form__title">Вход</h1>
         <form className="auth-form__fields" onSubmit={handleSubmit}>
           <TextField
             id="email"
-            label="Email"
+            label="Эл. почта"
             type="email"
             required
             value={email}
@@ -41,7 +41,7 @@ export function Login() {
           />
           <TextField
             id="password"
-            label="Password"
+            label="Пароль"
             type="password"
             required
             value={password}
@@ -49,11 +49,11 @@ export function Login() {
           />
           {error && <p className="auth-form__error">{error}</p>}
           <Button type="submit" variant="filled" disabled={submitting}>
-            {submitting ? 'Logging in…' : 'Log in'}
+            {submitting ? 'Входим…' : 'Войти'}
           </Button>
         </form>
         <p className="auth-form__switch">
-          New student? <Link to="/register">Register here</Link>
+          Новый студент? <Link to="/register">Зарегистрироваться</Link>
         </p>
       </Card>
     </div>

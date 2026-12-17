@@ -4,23 +4,23 @@ import type { ChartMetricKey } from '../components'
 import { metricValueOf } from '../components/MetricChart'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { relativeTime } from '../lib/format'
+import { plural, relativeTime } from '../lib/format'
 import { PROJECT_TYPE_LABEL } from '../lib/types'
 import type { Project, Student } from '../lib/types'
 import './Projects.css'
 
 const FILTER_PILLS: { label: string; value: ChartMetricKey }[] = [
-  { label: 'Score', value: 'score' },
-  { label: 'Users', value: 'usersCount' },
-  { label: 'Earned money', value: 'revenueAmount' },
-  { label: 'Likes', value: 'likeCount' },
+  { label: 'Очки', value: 'score' },
+  { label: 'Пользователи', value: 'usersCount' },
+  { label: 'Заработано', value: 'revenueAmount' },
+  { label: 'Лайки', value: 'likeCount' },
 ]
 
 const FILTER_LABEL: Record<ChartMetricKey, string> = {
-  score: 'Score',
-  usersCount: 'Users',
-  revenueAmount: 'Earned money',
-  likeCount: 'Likes',
+  score: 'Очки',
+  usersCount: 'Пользователи',
+  revenueAmount: 'Заработано',
+  likeCount: 'Лайки',
 }
 
 export function Projects() {
@@ -52,7 +52,7 @@ export function Projects() {
   const formOpen = creating || editingProject !== null
 
   async function deleteProject(project: Project) {
-    if (!window.confirm(`Delete "${project.title}"? Its likes, comments and images will be removed. This cannot be undone.`)) return
+    if (!window.confirm(`Удалить «${project.title}»? Лайки, комментарии и изображения будут удалены. Это нельзя отменить.`)) return
     setError(null)
     try {
       await api(`/projects/${project.id}`, { method: 'DELETE', token })
@@ -80,15 +80,15 @@ export function Projects() {
   return (
     <div className="projects-admin">
       <div className="projects-admin__header">
-        <h1 className="projects-admin__title">Projects</h1>
-        <p className="projects-admin__subtitle">Add a project and connect it to the student who built it.</p>
+        <h1 className="projects-admin__title">Проекты</h1>
+        <p className="projects-admin__subtitle">Добавьте проект и привяжите его к студенту, который его сделал.</p>
       </div>
 
       {error && <p className="projects-admin__error">{error}</p>}
 
       <Card>
         <div className="projects-admin__section-header">
-          <h2 className="projects-admin__section-title">{formOpen ? (editingProject ? `Edit "${editingProject.title}"` : 'Add a project') : 'Projects'}</h2>
+          <h2 className="projects-admin__section-title">{formOpen ? (editingProject ? `Редактирование «${editingProject.title}»` : 'Новый проект') : 'Проекты'}</h2>
           {!formOpen && (
             <Button variant="filled" size="small" onClick={() => setCreating(true)} disabled={!students || students.length === 0}>
               + Add project
@@ -97,7 +97,7 @@ export function Projects() {
         </div>
 
         {!formOpen && students !== null && students.length === 0 && (
-          <p style={{ color: 'var(--label-secondary)' }}>Add a student first on the Students page before connecting a project.</p>
+          <p style={{ color: 'var(--label-secondary)' }}>Сначала добавьте студента на странице «Студенты», затем привяжите проект.</p>
         )}
 
         {formOpen && (
@@ -114,9 +114,9 @@ export function Projects() {
 
         {!formOpen && (
           sortedProjects === null ? (
-            <ListSkeleton rows={5} actions={2} label="Loading projects…" />
+            <ListSkeleton rows={5} actions={2} label="Загружаем проекты…" />
           ) : sortedProjects.length === 0 ? (
-            <p style={{ color: 'var(--label-secondary)' }}>No projects yet.</p>
+            <p style={{ color: 'var(--label-secondary)' }}>Проектов пока нет.</p>
           ) : (
             <>
               <div className="projects-admin__filters">
@@ -130,14 +130,14 @@ export function Projects() {
                   <ListRow
                     key={p.id}
                     title={`#${p.rank} · ${p.title}`}
-                    subtitle={`${PROJECT_TYPE_LABEL[p.type]} · ${p.student?.name ?? 'Unassigned'} · score ${p.score} · ${p.likeCount} likes · ${relativeTime(p.createdAt)}`}
+                    subtitle={`${PROJECT_TYPE_LABEL[p.type]} · ${p.student?.name ?? 'Без студента'} · ${p.score} ${plural(p.score, ['очко', 'очка', 'очков'])} · ${p.likeCount} ${plural(p.likeCount, ['лайк', 'лайка', 'лайков'])} · ${relativeTime(p.createdAt)}`}
                     trailing={
                       <div className="projects-admin__row-actions">
                         <Button variant="tinted" size="small" onClick={() => setEditingProject(p)}>
-                          Edit
+                          Изменить
                         </Button>
                         <Button variant="destructive" size="small" onClick={() => deleteProject(p)}>
-                          Delete
+                          Удалить
                         </Button>
                       </div>
                     }

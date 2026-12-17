@@ -55,4 +55,4 @@ export function drumrollMs(place: Place): number {
   return place === 1 ? 2600 : 1400
 }
 
-export const PLACE_LABEL: Record<Place, string> = { 1: '1st place', 2: '2nd place', 3: '3rd place' }
+export const PLACE_LABEL: Record<Place, string> = { 1: '1 место', 2: '2 место', 3: '3 место' }

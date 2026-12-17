@@ -23,7 +23,7 @@ export function StudentProfile() {
   if (error) {
     return (
       <Card>
-        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Couldn't load this profile: {error}</p>
+        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Не удалось загрузить профиль: {error}</p>
       </Card>
     )
   }
@@ -46,7 +46,7 @@ export function StudentProfile() {
             <h1 className="student-profile__name">{student.name}</h1>
             {(student.className || student.graduationYear) && (
               <p className="student-profile__meta">
-                {[student.className, student.graduationYear ? `Class of ${student.graduationYear}` : null].filter(Boolean).join(' · ')}
+                {[student.className, student.graduationYear ? `Выпуск ${student.graduationYear}` : null].filter(Boolean).join(' · ')}
               </p>
             )}
             {student.bio && <p className="student-profile__bio">{student.bio}</p>}
@@ -76,11 +76,11 @@ export function StudentProfile() {
       </Card>
 
       <Card>
-        <h2 className="student-profile__section-title">Projects</h2>
+        <h2 className="student-profile__section-title">Проекты</h2>
         {projects === null ? (
           <ProjectBlocksSkeleton />
         ) : projects.length === 0 ? (
-          <p style={{ color: 'var(--label-secondary)' }}>No projects published yet.</p>
+          <p style={{ color: 'var(--label-secondary)' }}>Опубликованных проектов пока нет.</p>
         ) : (
           projects.map((p) => (
             <div key={p.id} className="student-profile__project">
@@ -94,16 +94,16 @@ export function StudentProfile() {
                 )}
                 {p.liveUrl && (
                   <a className="student-profile__project-link" href={p.liveUrl} target="_blank" rel="noreferrer">
-                    Live demo ↗
+                    Демо ↗
                   </a>
                 )}
                 {p.videoUrl && (
                   <a className="student-profile__project-link" href={p.videoUrl} target="_blank" rel="noreferrer">
-                    Demo video ↗
+                    Видео ↗
                   </a>
                 )}
               </div>
-              <ImageGallery className="student-profile__images" images={p.imageUrls} alt={`${p.title} screenshot`} />
+              <ImageGallery className="student-profile__images" images={p.imageUrls} alt={`Скриншот ${p.title}`} />
             </div>
           ))
         )}

@@ -98,23 +98,23 @@ describe('rubricProblem', () => {
   });
 
   it('rejects gaps, overlaps, wrong start or end', () => {
-    expect(rubricProblem({ ...empty, bands: bands([1, 4], [6, 10]) })).toMatch(/start at 5/);
-    expect(rubricProblem({ ...empty, bands: bands([1, 5], [5, 10]) })).toMatch(/start at 6/);
-    expect(rubricProblem({ ...empty, bands: bands([0, 10]) })).toMatch(/start at 1/);
-    expect(rubricProblem({ ...empty, bands: bands([1, 8]) })).toMatch(/end at 10/);
-    expect(rubricProblem({ ...empty, bands: bands([1, 2], [3, 11]) })).toMatch(/end at 10/);
+    expect(rubricProblem({ ...empty, bands: bands([1, 4], [6, 10]) })).toMatch(/начинаться с 5/);
+    expect(rubricProblem({ ...empty, bands: bands([1, 5], [5, 10]) })).toMatch(/начинаться с 6/);
+    expect(rubricProblem({ ...empty, bands: bands([0, 10]) })).toMatch(/начинаться с 1/);
+    expect(rubricProblem({ ...empty, bands: bands([1, 8]) })).toMatch(/заканчиваться на 10/);
+    expect(rubricProblem({ ...empty, bands: bands([1, 2], [3, 11]) })).toMatch(/заканчиваться на 10/);
   });
 
   it('rejects backwards, fractional and unlabeled bands', () => {
-    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 0, label: 'x' }] })).toMatch(/backwards/);
-    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 9.5, label: 'x' }] })).toMatch(/whole numbers/);
-    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 10, label: '  ' }] })).toMatch(/needs a meaning/);
+    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 0, label: 'x' }] })).toMatch(/конец меньше начала/);
+    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 9.5, label: 'x' }] })).toMatch(/целыми числами/);
+    expect(rubricProblem({ ...empty, bands: [{ from: 1, to: 10, label: '  ' }] })).toMatch(/нужно описание/);
   });
 
   it('rejects empty or too many notes and overlong text', () => {
-    expect(rubricProblem({ ...empty, notes: ['ok', ' '] })).toMatch(/empty/);
-    expect(rubricProblem({ ...empty, notes: Array.from({ length: 11 }, () => 'n') })).toMatch(/At most 10/);
-    expect(rubricProblem({ ...empty, goal: 'x'.repeat(501) })).toMatch(/Goal/);
+    expect(rubricProblem({ ...empty, notes: ['ok', ' '] })).toMatch(/пустыми/);
+    expect(rubricProblem({ ...empty, notes: Array.from({ length: 11 }, () => 'n') })).toMatch(/Не больше 10/);
+    expect(rubricProblem({ ...empty, goal: 'x'.repeat(501) })).toMatch(/Цель/);
   });
 });
 
@@ -173,16 +173,16 @@ describe('criteriaProblem', () => {
   });
 
   it('requires weights to sum to 100', () => {
-    expect(criteriaProblem([{ ...ok[0], weight: 30 }, ok[1]])).toMatch(/add up to 90%/);
+    expect(criteriaProblem([{ ...ok[0], weight: 30 }, ok[1]])).toMatch(/весов — 90%/);
   });
 
   it('rejects empty, duplicate and out-of-range entries', () => {
-    expect(criteriaProblem([])).toMatch(/at least one/);
-    expect(criteriaProblem([{ ...ok[0], name: '  ' }, ok[1]])).toMatch(/needs a name/);
-    expect(criteriaProblem([ok[0], { ...ok[1], name: ' pitch ' }])).toMatch(/listed twice/);
-    expect(criteriaProblem([{ ...ok[0], weight: 0 }, { ...ok[1], weight: 100 }])).toMatch(/Weight/);
-    expect(criteriaProblem([{ ...ok[0], weight: 40.5 }, { ...ok[1], weight: 59.5 }])).toMatch(/whole number/);
-    expect(criteriaProblem([{ ...ok[0], maxScore: 0 }, ok[1]])).toMatch(/Max score/);
+    expect(criteriaProblem([])).toMatch(/хотя бы один/);
+    expect(criteriaProblem([{ ...ok[0], name: '  ' }, ok[1]])).toMatch(/должно быть название/);
+    expect(criteriaProblem([ok[0], { ...ok[1], name: ' pitch ' }])).toMatch(/указан дважды/);
+    expect(criteriaProblem([{ ...ok[0], weight: 0 }, { ...ok[1], weight: 100 }])).toMatch(/Вес/);
+    expect(criteriaProblem([{ ...ok[0], weight: 40.5 }, { ...ok[1], weight: 59.5 }])).toMatch(/целым числом/);
+    expect(criteriaProblem([{ ...ok[0], maxScore: 0 }, ok[1]])).toMatch(/Макс. оценка/);
   });
 });
 

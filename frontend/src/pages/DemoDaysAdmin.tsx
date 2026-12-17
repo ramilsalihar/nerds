@@ -4,6 +4,7 @@ import { Button, Card, List, ListRow, ListSkeleton, TextField } from '../compone
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDemoDayDate } from '../lib/demoDay'
+import { plural } from '../lib/format'
 import { DEMO_DAY_STATUS_LABEL } from '../lib/types'
 import type { DemoDay, DemoDaySummary } from '../lib/types'
 import './DemoDayAdmin.css'
@@ -23,18 +24,18 @@ export function DemoDaysAdmin() {
   return (
     <div className="demo-admin">
       <div className="demo-admin__header">
-        <h1 className="demo-admin__title">Demo Days</h1>
-        <p className="demo-admin__subtitle">Set up the lineup, open viewer voting, and enter jury scores.</p>
+        <h1 className="demo-admin__title">Demo Day</h1>
+        <p className="demo-admin__subtitle">Составляйте порядок выступлений, открывайте голосование зрителей и вносите оценки жюри.</p>
       </div>
 
       {error && <p className="demo-admin__error">{error}</p>}
 
       <Card>
         <div className="demo-admin__section-header">
-          <h2 className="demo-admin__section-title">{creating ? 'New demo day' : 'All demo days'}</h2>
+          <h2 className="demo-admin__section-title">{creating ? 'Новый Demo Day' : 'Все Demo Day'}</h2>
           {!creating && (
             <Button variant="filled" size="small" onClick={() => setCreating(true)}>
-              + New demo day
+              + Новый Demo Day
             </Button>
           )}
         </div>
@@ -42,9 +43,9 @@ export function DemoDaysAdmin() {
         {creating ? (
           <CreateDemoDayForm onCancel={() => setCreating(false)} />
         ) : demoDays === null ? (
-          <ListSkeleton rows={3} actions={1} label="Loading demo days…" />
+          <ListSkeleton rows={3} actions={1} label="Загружаем Demo Day…" />
         ) : demoDays.length === 0 ? (
-          <p className="demo-admin__muted">No demo days yet. Create one to start building the lineup.</p>
+          <p className="demo-admin__muted">Demo Day пока нет. Создайте первый, чтобы составить порядок выступлений.</p>
         ) : (
           <List>
             {demoDays.map((d) => (
@@ -52,7 +53,7 @@ export function DemoDaysAdmin() {
                 <ListRow
                   interactive
                   title={d.title}
-                  subtitle={[formatDemoDayDate(d.date), d.location, `${d._count.presenters} presenters`].filter(Boolean).join(' · ')}
+                  subtitle={[formatDemoDayDate(d.date), d.location, `${d._count.presenters} ${plural(d._count.presenters, ['команда', 'команды', 'команд'])}`].filter(Boolean).join(' · ')}
                   trailing={<StatusBadge status={d.status} />}
                 />
               </Link>
@@ -96,17 +97,17 @@ function CreateDemoDayForm({ onCancel }: { onCancel: () => void }) {
 
   return (
     <form className="demo-admin__form" onSubmit={submit}>
-      <TextField id="dd-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Demo Day — Winter 2026" required maxLength={120} />
-      <TextField id="dd-date" label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
-      <TextField id="dd-location" label="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Main hall" maxLength={120} />
-      <p className="demo-admin__muted">New demo days start as a draft with the default jury criteria. Only admins can see drafts.</p>
+      <TextField id="dd-title" label="Название" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Demo Day — зима 2026" required maxLength={120} />
+      <TextField id="dd-date" label="Дата и время" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
+      <TextField id="dd-location" label="Место (необязательно)" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Главный зал" maxLength={120} />
+      <p className="demo-admin__muted">Новый Demo Day создаётся черновиком со стандартными критериями жюри. Черновики видят только администраторы.</p>
       {error && <p className="demo-admin__error">{error}</p>}
       <div className="demo-admin__actions">
         <Button type="submit" variant="filled" size="small" disabled={busy}>
-          {busy ? 'Creating…' : 'Create'}
+          {busy ? 'Создаём…' : 'Создать'}
         </Button>
         <Button type="button" variant="plain" size="small" onClick={onCancel} disabled={busy}>
-          Cancel
+          Отмена
         </Button>
       </div>
     </form>

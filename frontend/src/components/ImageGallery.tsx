@@ -47,7 +47,7 @@ export function ImageGallery({ images, alt, className }: ImageGalleryProps) {
             type="button"
             className="image-gallery__thumb"
             onClick={() => setOpen(i)}
-            aria-label={`Open ${alt} ${i + 1} of ${count}`}
+            aria-label={`Открыть: ${alt} ${i + 1} из ${count}`}
           >
             <img src={src} alt={`${alt} ${i + 1}`} loading="lazy" />
           </button>
@@ -78,7 +78,7 @@ export function ImageGallery({ images, alt, className }: ImageGalleryProps) {
               alt={`${alt} ${open + 1}`}
               onClick={(e) => e.stopPropagation()}
             />
-            <button type="button" className="lightbox__btn lightbox__close" onClick={close} aria-label="Close">
+            <button type="button" className="lightbox__btn lightbox__close" onClick={close} aria-label="Закрыть">
               ✕
             </button>
             {count > 1 && (
@@ -90,7 +90,7 @@ export function ImageGallery({ images, alt, className }: ImageGalleryProps) {
                     e.stopPropagation()
                     step(-1)
                   }}
-                  aria-label="Previous image"
+                  aria-label="Предыдущее изображение"
                 >
                   ‹
                 </button>
@@ -101,7 +101,7 @@ export function ImageGallery({ images, alt, className }: ImageGalleryProps) {
                     e.stopPropagation()
                     step(1)
                   }}
-                  aria-label="Next image"
+                  aria-label="Следующее изображение"
                 >
                   ›
                 </button>

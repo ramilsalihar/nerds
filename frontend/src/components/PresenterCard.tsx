@@ -3,7 +3,7 @@ import type { DemoDayPresenter } from '../lib/types'
 import { PresenterPhoto } from './PresenterPhoto'
 import './PresenterCard.css'
 
-const STAGE_LABEL = { now: 'On stage', next: 'Up next' } as const
+const STAGE_LABEL = { now: 'На сцене', next: 'Следующие' } as const
 
 export function PresenterCard({ presenter, stage }: { presenter: DemoDayPresenter; stage?: 'now' | 'next' }) {
   return (
@@ -11,7 +11,7 @@ export function PresenterCard({ presenter, stage }: { presenter: DemoDayPresente
       <div className="presenter-card__photo">
         <PresenterPhoto presenter={presenter} size="fill" />
         {stage && <span className={`presenter-card__stage presenter-card__stage--${stage}`}>{STAGE_LABEL[stage]}</span>}
-        <span className="presenter-card__position" aria-label={`Presenting ${ordinal(presenter.position)}`}>
+        <span className="presenter-card__position" aria-label={`Выступают ${presenter.position}-ми`}>
           {presenter.position}
         </span>
       </div>
@@ -30,15 +30,10 @@ export function PresenterCard({ presenter, stage }: { presenter: DemoDayPresente
         {presenter.pitchNote && <p className="presenter-card__pitch" title={presenter.pitchNote}>{presenter.pitchNote}</p>}
         {presenter.project.deckUrl && (
           <a className="presenter-card__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
-            Pitch deck ↗
+            Презентация ↗
           </a>
         )}
       </div>
     </article>
   )
-}
-
-function ordinal(n: number) {
-  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
-  return `${n}${suffix}`
 }

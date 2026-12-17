@@ -9,25 +9,25 @@ import './Dashboard.css'
 type TypeFilter = 'all' | ProjectType
 
 const TYPE_PILLS: { label: string; value: TypeFilter }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Startups', value: 'startup' },
-  { label: 'Outsource', value: 'outsource' },
+  { label: 'Все', value: 'all' },
+  { label: 'Стартапы', value: 'startup' },
+  { label: 'Аутсорс', value: 'outsource' },
 ]
 
 type SortKey = 'score' | 'usersCount' | 'revenueAmount' | 'likeCount'
 
 const SORT_PILLS: { label: string; value: SortKey }[] = [
-  { label: 'Top score', value: 'score' },
-  { label: 'Most users', value: 'usersCount' },
-  { label: 'Most revenue', value: 'revenueAmount' },
-  { label: 'Most liked', value: 'likeCount' },
+  { label: 'По очкам', value: 'score' },
+  { label: 'По пользователям', value: 'usersCount' },
+  { label: 'По выручке', value: 'revenueAmount' },
+  { label: 'По лайкам', value: 'likeCount' },
 ]
 
 const METRIC_LABEL: Record<SortKey, string> = {
-  score: 'Score',
-  usersCount: 'Users',
-  revenueAmount: 'Revenue',
-  likeCount: 'Likes',
+  score: 'Очки',
+  usersCount: 'Пользователи',
+  revenueAmount: 'Выручка',
+  likeCount: 'Лайки',
 }
 
 function metricValue(project: Project, sortKey: SortKey) {
@@ -35,7 +35,7 @@ function metricValue(project: Project, sortKey: SortKey) {
     case 'usersCount':
       return project.usersCount
     case 'revenueAmount':
-      return `$${Number(project.revenueAmount).toLocaleString()}`
+      return `$${Number(project.revenueAmount).toLocaleString('ru-RU')}`
     case 'likeCount':
       return project.likeCount
     default:
@@ -74,7 +74,7 @@ export function Dashboard({ search = '' }: { search?: string }) {
   if (error) {
     return (
       <Card>
-        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Couldn't load the leaderboard: {error}</p>
+        <p style={{ margin: 0, color: 'var(--color-red-strong)' }}>Не удалось загрузить рейтинг: {error}</p>
       </Card>
     )
   }
@@ -92,18 +92,18 @@ export function Dashboard({ search = '' }: { search?: string }) {
   return (
     <div className="dashboard">
       <div className="dashboard__header">
-        <h1 className="dashboard__title">Leaderboard</h1>
-        <p className="dashboard__subtitle">Project statistics, ranked — keep shipping to climb.</p>
+        <h1 className="dashboard__title">Рейтинг</h1>
+        <p className="dashboard__subtitle">Статистика проектов по местам — запускайте больше, чтобы подняться выше.</p>
       </div>
 
       <div className="dashboard__stats">
         <Card className="dashboard__stat">
-          <p className="dashboard__stat-label">Total earnings</p>
-          <p className="dashboard__stat-value">${totalEarnings.toLocaleString()}</p>
+          <p className="dashboard__stat-label">Всего заработано</p>
+          <p className="dashboard__stat-value">${totalEarnings.toLocaleString('ru-RU')}</p>
         </Card>
         <Card className="dashboard__stat">
-          <p className="dashboard__stat-label">Total users</p>
-          <p className="dashboard__stat-value">{totalUsers.toLocaleString()}</p>
+          <p className="dashboard__stat-label">Всего пользователей</p>
+          <p className="dashboard__stat-value">{totalUsers.toLocaleString('ru-RU')}</p>
         </Card>
       </div>
 
@@ -112,7 +112,7 @@ export function Dashboard({ search = '' }: { search?: string }) {
 
       {ranked.length === 0 && (
         <Card>
-          <p style={{ margin: 0, color: 'var(--label-secondary)' }}>No projects match right now.</p>
+          <p style={{ margin: 0, color: 'var(--label-secondary)' }}>Подходящих проектов пока нет.</p>
         </Card>
       )}
 
@@ -126,7 +126,7 @@ export function Dashboard({ search = '' }: { search?: string }) {
 
       {rest.length > 0 && (
         <>
-          <h2 className="dashboard__section-title">Everyone else</h2>
+          <h2 className="dashboard__section-title">Остальные</h2>
           <div className="dashboard__grid">
             {rest.map((project) => (
               <ProjectCard key={project.id} project={project} highlightLabel={METRIC_LABEL[sortKey]} highlightValue={metricValue(project, sortKey)} />
@@ -173,7 +173,7 @@ function PodiumSpot({
         </span>
       )}
       <div className="podium__shade" aria-hidden="true" />
-      <div className="podium__medal" aria-label={`Rank ${place}`}>{place === 1 ? '🥇' : place === 2 ? '🥈' : '🥉'}</div>
+      <div className="podium__medal" aria-label={`${place} место`}>{place === 1 ? '🥇' : place === 2 ? '🥈' : '🥉'}</div>
       <div className="podium__info">
         <h3 className="podium__title">{project.title}</h3>
         {project.student && (
@@ -185,7 +185,7 @@ function PodiumSpot({
               navigate(`/students/${project.student!.id}`)
             }}
           >
-            by {project.student.name}
+            {project.student.name}
           </p>
         )}
         {project.demoDayAwards && project.demoDayAwards.length > 0 && (
@@ -194,7 +194,7 @@ function PodiumSpot({
           </div>
         )}
         <p className="podium__score">
-          {metricVal} {metricLabel.toLowerCase()}
+          {metricLabel}: {metricVal}
         </p>
       </div>
     </a>

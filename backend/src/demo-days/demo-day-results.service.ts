@@ -21,9 +21,9 @@ export class DemoDayResultsService {
         _count: { select: { viewers: true } },
       },
     });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
     const published = demoDay.status === DemoDayStatus.results_published;
-    if (!published && !admin) throw new NotFoundException('Results are not published yet');
+    if (!published && !admin) throw new NotFoundException('Результаты ещё не опубликованы' /* the results page matches this text */);
 
     const { scores, ranked, likes } = await this.compute(demoDay);
 
@@ -63,7 +63,7 @@ export class DemoDayResultsService {
         _count: { select: { judges: true } },
       },
     });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
     const scores = await this.loadScores(id);
     return rankJury(
       demoDay.presenters.map((p) => p.id),
@@ -83,7 +83,7 @@ export class DemoDayResultsService {
         judges: { select: { id: true } },
       },
     });
-    if (!demoDay) throw new NotFoundException('Demo day not found');
+    if (!demoDay) throw new NotFoundException('Demo Day не найден');
     const { ranked, likes } = await this.compute(demoDay);
     const projectOf = new Map(demoDay.presenters.map((p) => [p.id, p.projectId]));
     return awardsFromResults(ranked, likes, projectOf, DEMO_DAY_AWARD_POINTS);

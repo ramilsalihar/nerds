@@ -13,10 +13,10 @@ export function loadFailure(err: unknown): LoadFailure {
   return { notFound, message: err instanceof Error ? err.message : String(err) }
 }
 
-export const OFFLINE_TITLE = "Can't reach nerds right now"
-export const OFFLINE_BODY = 'The server may be waking up. This page keeps retrying on its own.'
+export const OFFLINE_TITLE = 'Не удаётся связаться с nerds'
+export const OFFLINE_BODY = 'Возможно, сервер просыпается. Страница сама повторяет попытки.'
 
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
 
 export function formatDemoDayDate(iso: string): string {
   return dateFormat.format(new Date(iso))
@@ -33,26 +33,26 @@ const STATUS_ORDER: DemoDayStatus[] = ['draft', 'published', 'voting_open', 'vot
 
 // Button text and confirmation copy for a status move the API allows.
 const FORWARD: Record<DemoDayStatus, { action: string; confirm: string }> = {
-  draft: { action: 'Back to draft', confirm: 'Hide this demo day from the public again?' },
-  published: { action: 'Publish board', confirm: 'Make the presenter board public? Voting stays closed.' },
+  draft: { action: 'Вернуть в черновик', confirm: 'Снова скрыть этот Demo Day от публики?' },
+  published: { action: 'Опубликовать табло', confirm: 'Сделать табло участников публичным? Голосование останется закрытым.' },
   voting_open: {
-    action: 'Open voting',
-    confirm: 'Open viewer voting? Viewers with the QR code can start liking projects, and the like limit can no longer change.',
+    action: 'Открыть голосование',
+    confirm: 'Открыть голосование зрителей? Зрители с QR-кодом смогут ставить лайки проектам, а лимит лайков больше нельзя будет изменить.',
   },
-  voting_closed: { action: 'Close voting', confirm: 'Close viewer voting? Viewers can no longer add or remove likes.' },
+  voting_closed: { action: 'Закрыть голосование', confirm: 'Закрыть голосование зрителей? Зрители больше не смогут ставить или снимать лайки.' },
   results_published: {
-    action: 'Publish results',
-    confirm: 'Publish the results? Rankings become public, jury scores lock, and the jury top 3 and Viewer\'s Choice get their leaderboard bonus.',
+    action: 'Опубликовать результаты',
+    confirm: 'Опубликовать результаты? Рейтинг станет публичным, оценки жюри заблокируются, а топ-3 жюри и «Выбор зрителей» получат бонус в рейтинге.',
   },
 }
 
 const BACKWARD: Partial<Record<DemoDayStatus, { action: string; confirm: string }>> = {
   draft: FORWARD.draft,
-  published: { action: 'Pause voting', confirm: 'Stop voting and go back to the published board? Likes cast so far are kept.' },
-  voting_open: { action: 'Reopen voting', confirm: 'Reopen viewer voting?' },
+  published: { action: 'Приостановить голосование', confirm: 'Остановить голосование и вернуться к опубликованному табло? Уже поставленные лайки сохранятся.' },
+  voting_open: { action: 'Снова открыть голосование', confirm: 'Снова открыть голосование зрителей?' },
   voting_closed: {
-    action: 'Unpublish results',
-    confirm: 'Hide the results again? Jury scores unlock and the leaderboard bonus is removed until you publish again.',
+    action: 'Снять результаты с публикации',
+    confirm: 'Снова скрыть результаты? Оценки жюри разблокируются, а бонус в рейтинге будет снят до повторной публикации.',
   },
 }
 

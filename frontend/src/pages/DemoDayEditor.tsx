@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button, Card, FormSkeleton, ImageUploadField, List, ListRow, ListSkeleton, PresenterPhoto, SegmentedControl, TextField, Textarea } from '../components'
 import { ApiError, api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { relativeTime } from '../lib/format'
+import { plural, relativeTime } from '../lib/format'
 import { formatDemoDayDate, isBackward, stageOf, toDateTimeLocal, transitionCopy } from '../lib/demoDay'
 import type { DemoDay, DemoDayPresenter, DemoDayViewerRow, Project, Student } from '../lib/types'
 import { StatusBadge } from './DemoDaysAdmin'
@@ -13,11 +13,11 @@ import './DemoDayAdmin.css'
 type Tab = 'details' | 'presenters' | 'jury' | 'scores' | 'viewers'
 
 const TABS: { label: string; value: Tab }[] = [
-  { label: 'Details', value: 'details' },
-  { label: 'Presenters', value: 'presenters' },
-  { label: 'Jury', value: 'jury' },
-  { label: 'Scores', value: 'scores' },
-  { label: 'Viewers', value: 'viewers' },
+  { label: 'Детали', value: 'details' },
+  { label: 'Выступающие', value: 'presenters' },
+  { label: 'Жюри', value: 'jury' },
+  { label: 'Оценки', value: 'scores' },
+  { label: 'Зрители', value: 'viewers' },
 ]
 
 export function DemoDayEditor() {
@@ -37,7 +37,7 @@ export function DemoDayEditor() {
     return (
       <div className="demo-admin">
         <p className="demo-admin__error">{error}</p>
-        <Link to="/admin/demo-days">← All demo days</Link>
+        <Link to="/admin/demo-days">← Все Demo Day</Link>
       </div>
     )
   }
@@ -54,7 +54,7 @@ export function DemoDayEditor() {
     <div className="demo-admin">
       <div className="demo-admin__header">
         <Link to="/admin/demo-days" className="demo-admin__back">
-          ← All demo days
+          ← Все Demo Day
         </Link>
         <div className="demo-admin__title-row">
           <h1 className="demo-admin__title">{demoDay.title}</h1>
@@ -63,14 +63,14 @@ export function DemoDayEditor() {
         <p className="demo-admin__subtitle">{[formatDemoDayDate(demoDay.date), demoDay.location].filter(Boolean).join(' · ')}</p>
         <div className="demo-admin__header-links">
           <Link to={`/demo-day/${demoDay.id}`} className="demo-admin__back">
-            View board →
+            Открыть табло →
           </Link>
           <Link to={`/demo-day/${demoDay.id}/results`} className="demo-admin__back">
-            {demoDay.status === 'results_published' ? 'Results →' : 'Preview results →'}
+            {demoDay.status === 'results_published' ? 'Результаты →' : 'Предпросмотр результатов →'}
           </Link>
           {(demoDay.status === 'voting_closed' || demoDay.status === 'results_published') && (
             <Link to={`/demo-day/${demoDay.id}/podium`} className="demo-admin__back">
-              {demoDay.status === 'results_published' ? 'Podium reveal →' : 'Rehearse podium →'}
+              {demoDay.status === 'results_published' ? 'Объявление пьедестала →' : 'Репетиция пьедестала →'}
             </Link>
           )}
         </div>
@@ -120,7 +120,7 @@ function StatusCard({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
       } catch (err) {
         // 409 = some presenters are missing jury scores. Let the admin decide.
         if (to === 'results_published' && err instanceof ApiError && err.status === 409) {
-          if (window.confirm(`${err.message} They'll be ranked on the scores entered so far. Publish anyway?`)) return setStatus(true)
+          if (window.confirm(`${err.message} Рейтинг будет построен по уже введённым оценкам. Всё равно опубликовать?`)) return setStatus(true)
           return demoDay
         }
         throw err
@@ -129,14 +129,14 @@ function StatusCard({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
   }
 
   function regenerate() {
-    if (!window.confirm('Make a new join code? QR codes already printed or shown will stop working for new viewers.')) return
+    if (!window.confirm('Создать новый код входа? Уже напечатанные или показанные QR-коды перестанут работать для новых зрителей.')) return
     run(() => api<DemoDay>(`/demo-days/${demoDay.id}/join-code`, { method: 'POST', token }))
   }
 
   return (
     <Card>
       <div className="demo-admin__section-header">
-        <h2 className="demo-admin__section-title">Event status</h2>
+        <h2 className="demo-admin__section-title">Статус мероприятия</h2>
         <div className="demo-admin__actions">
           {transitions.map((to) => (
             <Button key={to} variant={isBackward(demoDay.status, to) ? 'plain' : 'filled'} size="small" disabled={busy} onClick={() => move(to)}>
@@ -147,11 +147,11 @@ function StatusCard({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
       </div>
       <div className="demo-admin__join">
         <div>
-          <p className="demo-admin__label">Viewer join code</p>
+          <p className="demo-admin__label">Код входа для зрителей</p>
           <p className="demo-admin__code">{demoDay.joinCode}</p>
         </div>
         <Button variant="tinted" size="small" disabled={busy} onClick={regenerate}>
-          New code
+          Новый код
         </Button>
       </div>
       <StageControl demoDay={demoDay} busy={busy} onSet={(presenterId) => run(() => api<DemoDay>(`/demo-days/${demoDay.id}/current-presenter`, { method: 'PUT', token, body: { presenterId } }))} />
@@ -173,39 +173,39 @@ function StageControl({ demoDay, busy, onSet }: { demoDay: DemoDay; busy: boolea
   return (
     <div className="stage-control">
       <div className="stage-control__status">
-        <p className="demo-admin__label">On stage</p>
+        <p className="demo-admin__label">На сцене</p>
         <p className="stage-control__now" aria-live="polite">
           {now ? (
             <>
               <span className="stage-control__pos">#{now.position}</span> {now.project.title}
             </>
           ) : (
-            <span className="stage-control__idle">Nobody yet</span>
+            <span className="stage-control__idle">Пока никого</span>
           )}
         </p>
-        <p className="demo-admin__muted">{upcoming ? `Up next: #${upcoming.position} ${upcoming.project.title}` : 'That was the last presenter.'}</p>
+        <p className="demo-admin__muted">{upcoming ? `Следующие: №${upcoming.position} ${upcoming.project.title}` : 'Это были последние выступающие.'}</p>
       </div>
       <div className="stage-control__actions">
         <Button variant="plain" size="small" disabled={busy || !prev} onClick={() => prev && onSet(prev.id)}>
-          ← Prev
+          ← Назад
         </Button>
         {upcoming ? (
           <Button variant="filled" size="small" disabled={busy} onClick={() => onSet(upcoming.id)}>
-            {now ? 'Next →' : 'Start with #1'}
+            {now ? 'Дальше →' : 'Начать с №1'}
           </Button>
         ) : (
           <Button variant="filled" size="small" disabled={busy} onClick={() => onSet(null)}>
-            Finish pitches
+            Завершить выступления
           </Button>
         )}
         <select
           className="demo-admin__select stage-control__jump"
-          aria-label="Jump to presenter"
+          aria-label="Перейти к выступающим"
           value={now?.id ?? ''}
           disabled={busy}
           onChange={(e) => onSet(e.target.value || null)}
         >
-          <option value="">Nobody on stage</option>
+          <option value="">На сцене никого</option>
           {presenters.map((p) => (
             <option key={p.id} value={p.id}>
               #{p.position} {p.project.title}
@@ -250,7 +250,7 @@ function DetailsTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
         },
       })
       onChange(updated)
-      setMessage({ kind: 'ok', text: 'Saved' })
+      setMessage({ kind: 'ok', text: 'Сохранено' })
     } catch (err) {
       setMessage({ kind: 'error', text: (err as Error).message })
     } finally {
@@ -259,7 +259,7 @@ function DetailsTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
   }
 
   async function remove() {
-    if (!window.confirm(`Delete "${demoDay.title}"? Its lineup and criteria are removed. This cannot be undone.`)) return
+    if (!window.confirm(`Удалить «${demoDay.title}»? Порядок выступлений и критерии будут удалены. Это нельзя отменить.`)) return
     setBusy(true)
     try {
       await api(`/demo-days/${demoDay.id}`, { method: 'DELETE', token })
@@ -274,13 +274,13 @@ function DetailsTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
     <>
       <Card>
         <form className="demo-admin__form" onSubmit={save}>
-          <TextField id="dd-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
-          <TextField id="dd-date" label="Date and time" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
-          <TextField id="dd-location" label="Location" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} />
-          <Textarea id="dd-description" label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} />
+          <TextField id="dd-title" label="Название" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
+          <TextField id="dd-date" label="Дата и время" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
+          <TextField id="dd-location" label="Место" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={120} />
+          <Textarea id="dd-description" label="Описание" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} rows={3} />
           <TextField
             id="dd-max-likes"
-            label="Likes per viewer"
+            label="Лайков на зрителя"
             type="number"
             min={1}
             max={20}
@@ -289,12 +289,12 @@ function DetailsTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
             disabled={likeCapLocked}
           />
           <p className="demo-admin__muted">
-            {likeCapLocked ? 'Locked because voting has started.' : 'How many projects each viewer can like. 3 keeps every like a real choice.'}
+            {likeCapLocked ? 'Заблокировано: голосование уже началось.' : 'Сколько проектов может лайкнуть каждый зритель. При 3 каждый лайк — осознанный выбор.'}
           </p>
           {message && <p className={message.kind === 'ok' ? 'demo-admin__ok' : 'demo-admin__error'}>{message.text}</p>}
           <div className="demo-admin__actions">
             <Button type="submit" variant="filled" size="small" disabled={busy}>
-              Save
+              Сохранить
             </Button>
           </div>
         </form>
@@ -304,11 +304,11 @@ function DetailsTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: Dem
         <Card>
           <div className="demo-admin__section-header">
             <div>
-              <h2 className="demo-admin__section-title">Delete demo day</h2>
-              <p className="demo-admin__muted">Only drafts can be deleted.</p>
+              <h2 className="demo-admin__section-title">Удалить Demo Day</h2>
+              <p className="demo-admin__muted">Удалить можно только черновик.</p>
             </div>
             <Button variant="destructive" size="small" disabled={busy} onClick={remove}>
-              Delete
+              Удалить
             </Button>
           </div>
         </Card>
@@ -373,7 +373,7 @@ function PresentersTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: 
   }
 
   function remove(presenter: DemoDayPresenter) {
-    if (!window.confirm(`Remove "${presenter.project.title}" from the lineup? Its likes and jury scores for this demo day are deleted.`)) return
+    if (!window.confirm(`Убрать «${presenter.project.title}» из порядка выступлений? Лайки и оценки жюри за этот Demo Day будут удалены.`)) return
     run(() => api<DemoDay>(`/demo-days/${demoDay.id}/presenters/${presenter.id}`, { method: 'DELETE', token }))
   }
 
@@ -384,11 +384,11 @@ function PresentersTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: 
   return (
     <Card>
       <div className="demo-admin__section-header">
-        <h2 className="demo-admin__section-title">Lineup ({demoDay.presenters.length})</h2>
+        <h2 className="demo-admin__section-title">Порядок выступлений ({demoDay.presenters.length})</h2>
       </div>
 
       {locked ? (
-        <p className="demo-admin__muted">Results are published, so the lineup is locked. Unpublish results to change it.</p>
+        <p className="demo-admin__muted">Результаты опубликованы, поэтому порядок выступлений заблокирован. Снимите результаты с публикации, чтобы изменить его.</p>
       ) : (
         <form className="demo-admin__add" onSubmit={add}>
           <select
@@ -396,17 +396,17 @@ function PresentersTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: 
             value={selectedProject}
             onChange={(e) => setSelectedProject(e.target.value)}
             disabled={busy || projects === null}
-            aria-label="Project to add"
+            aria-label="Проект для добавления"
           >
-            <option value="">{projects === null ? 'Loading projects…' : available.length === 0 ? 'Every project is on the lineup' : 'Choose a project…'}</option>
+            <option value="">{projects === null ? 'Загружаем проекты…' : available.length === 0 ? 'Все проекты уже в списке' : 'Выберите проект…'}</option>
             {available.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.title} — {p.student?.name ?? 'Unassigned'}
+                {p.title} — {p.student?.name ?? 'Без студента'}
               </option>
             ))}
           </select>
           <Button type="submit" variant="filled" size="small" disabled={busy || !selectedProject}>
-            Add to lineup
+            Добавить в список
           </Button>
         </form>
       )}
@@ -414,7 +414,7 @@ function PresentersTab({ demoDay, onChange }: { demoDay: DemoDay; onChange: (d: 
       {error && <p className="demo-admin__error">{error}</p>}
 
       {demoDay.presenters.length === 0 ? (
-        <p className="demo-admin__muted">No presenters yet. Add the projects that will pitch, then set the running order.</p>
+        <p className="demo-admin__muted">Выступающих пока нет. Добавьте проекты, которые будут питчить, затем задайте порядок.</p>
       ) : (
         <ol className="presenter-list">
           {demoDay.presenters.map((p, i) => (
@@ -492,25 +492,25 @@ function PresenterRow({ presenter, students, locked, busy, isFirst, isLast, onMo
           {presenter.pitchNote && <span className="presenter-row__pitch">“{presenter.pitchNote}”</span>}
           {presenter.project.deckUrl ? (
             <a className="presenter-row__deck" href={presenter.project.deckUrl} target="_blank" rel="noreferrer">
-              Pitch deck ↗
+              Презентация ↗
             </a>
           ) : (
-            <span className="presenter-row__deck presenter-row__deck--missing">No deck yet</span>
+            <span className="presenter-row__deck presenter-row__deck--missing">Презентации пока нет</span>
           )}
         </div>
         {!locked && (
           <div className="presenter-row__actions">
-            <Button variant="plain" size="small" onClick={onMoveUp} disabled={busy || isFirst} aria-label={`Move ${presenter.project.title} up`}>
+            <Button variant="plain" size="small" onClick={onMoveUp} disabled={busy || isFirst} aria-label={`Переместить ${presenter.project.title} выше`}>
               ↑
             </Button>
-            <Button variant="plain" size="small" onClick={onMoveDown} disabled={busy || isLast} aria-label={`Move ${presenter.project.title} down`}>
+            <Button variant="plain" size="small" onClick={onMoveDown} disabled={busy || isLast} aria-label={`Переместить ${presenter.project.title} ниже`}>
               ↓
             </Button>
             <Button variant="tinted" size="small" onClick={editing ? () => setEditing(false) : startEditing} disabled={busy}>
-              {editing ? 'Close' : 'Edit'}
+              {editing ? 'Закрыть' : 'Изменить'}
             </Button>
             <Button variant="destructive" size="small" onClick={onRemove} disabled={busy}>
-              Remove
+              Удалить
             </Button>
           </div>
         )}
@@ -520,15 +520,15 @@ function PresenterRow({ presenter, students, locked, busy, isFirst, isLast, onMo
         <form className="presenter-row__editor" onSubmit={submit}>
           <TextField
             id={`pitch-${presenter.id}`}
-            label="Pitch note (one line on the board)"
+            label="Подпись к питчу (одна строка на табло)"
             value={pitchNote}
             onChange={(e) => setPitchNote(e.target.value)}
             maxLength={140}
-            placeholder="Tutoring marketplace for high-schoolers"
+            placeholder="Маркетплейс репетиторов для школьников"
           />
-          <ImageUploadField value={photo} onChange={setPhoto} max={1} label="Board photo (optional — defaults to the student's profile photo)" onBusyChange={setUploading} />
+          <ImageUploadField value={photo} onChange={setPhoto} max={1} label="Фото для табло (необязательно — по умолчанию фото из профиля студента)" onBusyChange={setUploading} />
           <fieldset className="presenter-row__students-picker">
-            <legend className="demo-admin__label">Presenting students</legend>
+            <legend className="demo-admin__label">Выступающие студенты</legend>
             {studentOptions.map((s) => (
               <label key={s.id} className="presenter-row__student-option">
                 <input type="checkbox" checked={studentIds.includes(s.id)} onChange={() => toggleStudent(s.id)} />
@@ -538,9 +538,9 @@ function PresenterRow({ presenter, students, locked, busy, isFirst, isLast, onMo
           </fieldset>
           <div className="demo-admin__actions">
             <Button type="submit" variant="filled" size="small" disabled={busy || uploading || studentIds.length === 0}>
-              Save
+              Сохранить
             </Button>
-            {studentIds.length === 0 && <span className="demo-admin__muted">Pick at least one student.</span>}
+            {studentIds.length === 0 && <span className="demo-admin__muted">Выберите хотя бы одного студента.</span>}
           </div>
         </form>
       )}
@@ -567,8 +567,8 @@ function ViewersTab({ demoDay }: { demoDay: DemoDay }) {
   useEffect(load, [load])
 
   async function remove(viewer: DemoDayViewerRow) {
-    const likes = viewer.likeCount === 1 ? '1 like' : `${viewer.likeCount} likes`
-    if (!window.confirm(`Remove "${viewer.name}" and their ${likes}? This cannot be undone.`)) return
+    const likes = `${viewer.likeCount} ${plural(viewer.likeCount, ['лайк', 'лайка', 'лайков'])}`
+    if (!window.confirm(`Удалить «${viewer.name}» и его ${likes}? Это нельзя отменить.`)) return
     setBusy(true)
     setError(null)
     try {
@@ -587,30 +587,30 @@ function ViewersTab({ demoDay }: { demoDay: DemoDay }) {
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Viewers {viewers ? `(${viewers.length})` : ''}</h2>
+          <h2 className="demo-admin__section-title">Зрители {viewers ? `(${viewers.length})` : ''}</h2>
           <p className="demo-admin__muted">
-            {viewers ? `${totalLikes} likes cast · ` : ''}Names are visible to admins only. Remove obvious spam; their likes go with them.
+            {viewers ? `Всего лайков: ${totalLikes} · ` : ''}Имена видят только администраторы. Удаляйте явный спам — его лайки удалятся вместе с ним.
           </p>
         </div>
         <Button variant="tinted" size="small" onClick={load} disabled={busy}>
-          Refresh
+          Обновить
         </Button>
       </div>
       {error && <p className="demo-admin__error">{error}</p>}
       {viewers === null ? (
-        <ListSkeleton rows={4} actions={1} label="Loading viewers…" />
+        <ListSkeleton rows={4} actions={1} label="Загружаем зрителей…" />
       ) : viewers.length === 0 ? (
-        <p className="demo-admin__muted">No viewers yet. They appear here after scanning the QR code and entering their name.</p>
+        <p className="demo-admin__muted">Зрителей пока нет. Они появятся здесь после того, как отсканируют QR-код и введут имя.</p>
       ) : (
         <List>
           {viewers.map((v) => (
             <ListRow
               key={v.id}
               title={v.name}
-              subtitle={`${v.likeCount} of ${demoDay.maxLikesPerViewer} likes · joined ${relativeTime(v.createdAt)}`}
+              subtitle={`${v.likeCount} из ${demoDay.maxLikesPerViewer} лайков · присоединился ${relativeTime(v.createdAt)}`}
               trailing={
                 <Button variant="destructive" size="small" disabled={busy} onClick={() => remove(v)}>
-                  Remove
+                  Удалить
                 </Button>
               }
             />

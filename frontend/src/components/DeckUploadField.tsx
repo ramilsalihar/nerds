@@ -29,11 +29,11 @@ export function DeckUploadField({ value, onChange, onBusyChange }: DeckUploadFie
     if (!file) return
     setError(null)
     if (file.type && file.type !== 'application/pdf') {
-      setError(`"${file.name}" isn't a PDF. Export your slides as PDF first.`)
+      setError(`«${file.name}» — не PDF. Сначала экспортируйте слайды в PDF.`)
       return
     }
     if (file.size > MAX_DECK_BYTES) {
-      setError(`"${file.name}" is over 10 MB. Try exporting with compressed images.`)
+      setError(`«${file.name}» больше 10 МБ. Попробуйте экспортировать со сжатием изображений.`)
       return
     }
     setUploading(true)
@@ -49,16 +49,16 @@ export function DeckUploadField({ value, onChange, onBusyChange }: DeckUploadFie
 
   return (
     <div className="image-upload">
-      <span className="image-upload__label">Pitch deck (optional)</span>
+      <span className="image-upload__label">Питч-презентация (необязательно)</span>
       {value && (
         <div className="deck-upload__current">
-          {cover && <img key={cover} className="deck-upload__cover" src={cover} alt="First slide of the deck" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+          {cover && <img key={cover} className="deck-upload__cover" src={cover} alt="Первый слайд презентации" onError={(e) => (e.currentTarget.style.display = 'none')} />}
           <div className="deck-upload__meta">
             <a href={value} target="_blank" rel="noreferrer">
-              Open deck (PDF)
+              Открыть презентацию (PDF)
             </a>
             <button type="button" className="deck-upload__remove" disabled={uploading} onClick={() => onChange(null)}>
-              Remove
+              Удалить
             </button>
           </div>
         </div>
@@ -66,10 +66,10 @@ export function DeckUploadField({ value, onChange, onBusyChange }: DeckUploadFie
       <input ref={fileInput} type="file" accept="application/pdf,.pdf" hidden onChange={handleFile} />
       <div className="image-upload__actions">
         <Button type="button" variant="tinted" size="small" disabled={uploading} onClick={() => fileInput.current?.click()}>
-          {uploading ? 'Uploading…' : value ? 'Replace deck' : 'Upload deck'}
+          {uploading ? 'Загрузка…' : value ? 'Заменить презентацию' : 'Загрузить презентацию'}
         </Button>
       </div>
-      <p className="image-upload__hint">PDF, up to 10 MB. Anyone can open it from your project page and at Demo Day.</p>
+      <p className="image-upload__hint">PDF, до 10 МБ. Её сможет открыть любой — на странице проекта и на Demo Day.</p>
       {error && <p className="image-upload__error">{error}</p>}
     </div>
   )

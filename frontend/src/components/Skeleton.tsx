@@ -38,7 +38,7 @@ export function SkeletonText({ lines = 3, lineHeight = 12, gap = 8 }: { lines?: 
 }
 
 /** Announces "Loading…" once to screen readers while its skeleton children render. */
-export function SkeletonGroup({ label = 'Loading…', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
+export function SkeletonGroup({ label = 'Загрузка…', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
   return (
     <div className={className} role="status" aria-busy="true" aria-live="polite">
       <span className="ds-skeleton-sr">{label}</span>

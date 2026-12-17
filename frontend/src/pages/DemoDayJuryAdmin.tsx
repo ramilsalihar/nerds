@@ -4,6 +4,7 @@ import { Button, Card, ListSkeleton, PresenterPhoto } from '../components'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { juryPageUrl, weightedTotal } from '../lib/demoDay'
+import { plural } from '../lib/format'
 import { copyText } from '../lib/share'
 import type { DemoDay, DemoDayJurySheet, DemoDayRubric, DemoDayScore } from '../lib/types'
 
@@ -74,7 +75,7 @@ export function JuryTab({ demoDay, onDemoDayChange }: { demoDay: DemoDay; onDemo
   const { sheet, setSheet, error, load } = useJurySheet(demoDay.id)
 
   if (!sheet) {
-    return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Loading jury sheet…" />}</Card>
+    return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Загружаем данные жюри…" />}</Card>
   }
 
   return (
@@ -125,7 +126,7 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
         },
       })
       onChange(updated)
-      setMessage({ kind: 'ok', text: 'Criteria saved' })
+      setMessage({ kind: 'ok', text: 'Критерии сохранены' })
     } catch (err) {
       setMessage({ kind: 'error', text: (err as Error).message })
     } finally {
@@ -138,11 +139,11 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
       <Card>
         <div className="demo-admin__section-header">
           <div>
-            <h2 className="demo-admin__section-title">Criteria</h2>
+            <h2 className="demo-admin__section-title">Критерии</h2>
             <p className="demo-admin__muted">
               {sheet.scoresLocked
-                ? 'Locked because results are published.'
-                : 'Locked because scores have been entered. Clear every score to change the criteria.'}
+                ? 'Заблокировано: результаты опубликованы.'
+                : 'Заблокировано: уже есть оценки. Удалите все оценки, чтобы изменить критерии.'}
             </p>
           </div>
         </div>
@@ -151,7 +152,7 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
             <li key={c.id} className="jury-criteria__item">
               <span className="jury-criteria__name">{c.name}</span>
               <span className="jury-criteria__meta">
-                {c.weight}% · scored {SCORE_MIN}–{c.maxScore}
+                {c.weight}% · оценка {SCORE_MIN}–{c.maxScore}
               </span>
               {c.description && <span className="demo-admin__muted">{c.description}</span>}
             </li>
@@ -165,23 +166,23 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Criteria</h2>
-          <p className="demo-admin__muted">Each judge scores every criterion. Weights decide how much each one counts toward the total out of 100.</p>
+          <h2 className="demo-admin__section-title">Критерии</h2>
+          <p className="demo-admin__muted">Каждый судья оценивает все критерии. Вес определяет, сколько каждый критерий даёт в итоге из 100.</p>
         </div>
       </div>
       <form className="demo-admin__form" onSubmit={save}>
         <div className="jury-edit">
           <div className="jury-edit__head" aria-hidden>
-            <span>Name</span>
-            <span>Weight %</span>
-            <span>Max score</span>
+            <span>Название</span>
+            <span>Вес, %</span>
+            <span>Макс. оценка</span>
             <span />
           </div>
           {drafts.map((d, i) => (
             <div key={d.key} className="jury-edit__row">
               <input
                 className="jury-input"
-                aria-label={`Criterion ${i + 1} name`}
+                aria-label={`Критерий ${i + 1}: название`}
                 value={d.name}
                 maxLength={60}
                 required
@@ -189,7 +190,7 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
               />
               <input
                 className="jury-input jury-input--num"
-                aria-label={`Criterion ${i + 1} weight`}
+                aria-label={`Критерий ${i + 1}: вес`}
                 type="number"
                 min={1}
                 max={100}
@@ -200,7 +201,7 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
               />
               <input
                 className="jury-input jury-input--num"
-                aria-label={`Criterion ${i + 1} max score`}
+                aria-label={`Критерий ${i + 1}: макс. оценка`}
                 type="number"
                 min={1}
                 max={100}
@@ -213,15 +214,15 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
                 variant="plain"
                 size="small"
                 disabled={drafts.length === 1}
-                aria-label={`Remove ${d.name || `criterion ${i + 1}`}`}
+                aria-label={`Удалить ${d.name || `критерий ${i + 1}`}`}
                 onClick={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}
               >
                 ✕
               </Button>
               <textarea
                 className="jury-input jury-edit__desc"
-                aria-label={`Criterion ${i + 1}: what judges should look for`}
-                placeholder="What judges should look for (shown on their score sheet)"
+                aria-label={`Критерий ${i + 1}: на что смотреть судьям`}
+                placeholder="На что смотреть судьям (видно в их листе оценок)"
                 rows={2}
                 value={d.description}
                 maxLength={500}
@@ -238,20 +239,20 @@ function CriteriaCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet;
             disabled={drafts.length >= MAX_CRITERIA}
             onClick={() => setDrafts((ds) => [...ds, { key: ++draftKey, name: '', description: '', weight: '', maxScore: '10' }])}
           >
-            Add criterion
+            Добавить критерий
           </Button>
           <span className={totalWeight === 100 ? 'jury-weight jury-weight--ok' : 'jury-weight jury-weight--off'}>
-            Weights: {totalWeight}% {totalWeight === 100 ? '✓' : `· ${totalWeight < 100 ? `${100 - totalWeight}% to go` : `${totalWeight - 100}% over`}`}
+            Сумма весов: {totalWeight}% {totalWeight === 100 ? '✓' : `· ${totalWeight < 100 ? `не хватает ${100 - totalWeight}%` : `лишние ${totalWeight - 100}%`}`}
           </span>
         </div>
 
         {message && <p className={message.kind === 'ok' ? 'demo-admin__ok' : 'demo-admin__error'}>{message.text}</p>}
         <div className="demo-admin__actions">
           <Button type="submit" variant="filled" size="small" disabled={busy || totalWeight !== 100}>
-            Save criteria
+            Сохранить критерии
           </Button>
           <Button variant="plain" size="small" disabled={busy} onClick={() => setDrafts(toDrafts(sheet))}>
-            Reset
+            Сбросить
           </Button>
         </div>
       </form>
@@ -278,7 +279,7 @@ function JuryLinkCard({ demoDay, locked, onChange }: { demoDay: DemoDay; locked:
   }, [copied])
 
   async function rotate() {
-    if (!window.confirm('Make a new jury link? The old link stops working and every judge is signed out. Judges keep their scores: they open the new link and type the same name.')) return
+    if (!window.confirm('Создать новую ссылку для жюри? Старая ссылка перестанет работать, и все судьи выйдут из системы. Оценки сохранятся: судьи откроют новую ссылку и введут то же имя.')) return
     setBusy(true)
     setError(null)
     try {
@@ -294,53 +295,53 @@ function JuryLinkCard({ demoDay, locked, onChange }: { demoDay: DemoDay; locked:
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Jury link</h2>
+          <h2 className="demo-admin__section-title">Ссылка для жюри</h2>
           <p className="demo-admin__muted">
             {demoDay.status === 'draft'
-              ? 'Works once the board is published. Judges open it, type their name, and score each team on their own phone or laptop.'
-              : 'Send it to the judges privately. They open it, type their name, and score each team on their own phone or laptop.'}{' '}
-            <strong>Don't show it on the projector.</strong>
+              ? 'Заработает после публикации табло. Судьи открывают её, вводят имя и оценивают каждую команду со своего телефона или ноутбука.'
+              : 'Отправьте её судьям лично. Они открывают её, вводят имя и оценивают каждую команду со своего телефона или ноутбука.'}{' '}
+            <strong>Не показывайте её на проекторе.</strong>
           </p>
         </div>
       </div>
       {url ? (
         <>
           <div className="jury-link">
-            <input className="jury-input jury-link__url" readOnly value={url} aria-label="Jury link" onFocus={(e) => e.currentTarget.select()} />
+            <input className="jury-input jury-link__url" readOnly value={url} aria-label="Ссылка для жюри" onFocus={(e) => e.currentTarget.select()} />
             <Button variant="filled" size="small" onClick={async () => setCopied(await copyText(url))}>
-              {copied ? '✓ Copied' : 'Copy link'}
+              {copied ? '✓ Скопировано' : 'Копировать ссылку'}
             </Button>
             <Button variant="tinted" size="small" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
-              {showQr ? 'Hide QR' : 'Show QR'}
+              {showQr ? 'Скрыть QR' : 'Показать QR'}
             </Button>
             {!locked && (
               <Button variant="plain" size="small" disabled={busy} onClick={rotate}>
-                New link
+                Новая ссылка
               </Button>
             )}
           </div>
           {showQr && (
             <div className="jury-link__qr">
               <QRCodeSVG value={url} size={240} marginSize={2} />
-              <p className="demo-admin__muted">Scan to open the jury page.</p>
+              <p className="demo-admin__muted">Отсканируйте, чтобы открыть страницу жюри.</p>
             </div>
           )}
         </>
       ) : (
-        <p className="demo-admin__muted">The jury link isn't available.</p>
+        <p className="demo-admin__muted">Ссылка для жюри недоступна.</p>
       )}
       {error && <p className="demo-admin__error">{error}</p>}
     </Card>
   )
 }
 
-const lastSeenFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })
+const lastSeenFormat = new Intl.DateTimeFormat('ru-RU', { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' })
 
 function judgeMeta(judge: DemoDayJurySheet['judges'][number], scores: number): string {
-  const parts = [judge.source === 'link' ? 'Joined via link' : 'Added by admin']
-  if (judge.devices > 0) parts.push(judge.devices === 1 ? '1 device' : `${judge.devices} devices`)
-  if (judge.lastSeenAt) parts.push(`last active ${lastSeenFormat.format(new Date(judge.lastSeenAt))}`)
-  parts.push(scores === 1 ? '1 score' : `${scores} scores`)
+  const parts = [judge.source === 'link' ? 'Вошёл по ссылке' : 'Добавлен администратором']
+  if (judge.devices > 0) parts.push(`${judge.devices} ${plural(judge.devices, ['устройство', 'устройства', 'устройств'])}`)
+  if (judge.lastSeenAt) parts.push(`был активен ${lastSeenFormat.format(new Date(judge.lastSeenAt))}`)
+  parts.push(`${scores} ${plural(scores, ['оценка', 'оценки', 'оценок'])}`)
   return parts.join(' · ')
 }
 
@@ -384,11 +385,11 @@ function bandsProblem(bands: BandDraft[]): string | null {
   const starts = bandStarts(bands)
   for (let i = 0; i < bands.length; i++) {
     const to = Number(bands[i].to)
-    if (!Number.isInteger(to) || to < starts[i]) return `Band ${i + 1} must end at ${starts[i]} or higher`
-    if (!bands[i].label.trim()) return `Band ${starts[i]}–${to} needs a meaning`
+    if (!Number.isInteger(to) || to < starts[i]) return `Диапазон ${i + 1} должен заканчиваться на ${starts[i]} или выше`
+    if (!bands[i].label.trim()) return `Для диапазона ${starts[i]}–${to} нужно описание`
   }
   const last = Number(bands[bands.length - 1].to)
-  return last === SCORE_MAX ? null : `The last band must end at ${SCORE_MAX}`
+  return last === SCORE_MAX ? null : `Последний диапазон должен заканчиваться на ${SCORE_MAX}`
 }
 
 function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; demoDayId: string; onChange: (s: DemoDayJurySheet) => void }) {
@@ -426,17 +427,17 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
       notes: draft.notes.map((n) => n.text.trim()).filter(Boolean),
       emphasis: draft.emphasis.trim() || null,
     }
-    run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/rubric`, { method: 'PUT', token, body }), 'Rubric saved')
+    run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/rubric`, { method: 'PUT', token, body }), 'Рубрика сохранена')
   }
 
   function loadStandard() {
     const question = sheet.criteriaLocked
-      ? 'Replace the goal, score bands and notes with the standard rubric? The criteria stay as they are, because scores have been entered.'
-      : 'Replace the criteria and the rubric with the standard Demo Day rubric? Anything typed here is lost.'
+      ? 'Заменить цель, шкалу и заметки стандартной рубрикой? Критерии останутся прежними, потому что уже есть оценки.'
+      : 'Заменить критерии и рубрику стандартной рубрикой Demo Day? Всё, что введено здесь, будет потеряно.'
     if (!window.confirm(question)) return
     run(
       () => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/rubric/standard`, { method: 'POST', token }),
-      sheet.criteriaLocked ? 'Standard rubric loaded. Criteria kept.' : 'Standard criteria and rubric loaded',
+      sheet.criteriaLocked ? 'Стандартная рубрика загружена. Критерии сохранены.' : 'Стандартные критерии и рубрика загружены',
     )
   }
 
@@ -444,16 +445,16 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Rubric</h2>
+          <h2 className="demo-admin__section-title">Рубрика</h2>
           <p className="demo-admin__muted">
             {locked
-              ? 'Locked because results are published.'
-              : "Shown to judges beside the criteria. It guides scoring but doesn't change how totals are calculated, so you can edit it any time before results."}
+              ? 'Заблокировано: результаты опубликованы.'
+              : 'Показывается судьям рядом с критериями. Помогает оценивать, но не влияет на расчёт итогов, поэтому её можно менять в любой момент до результатов.'}
           </p>
         </div>
         {!locked && (
           <Button variant="tinted" size="small" disabled={busy} onClick={loadStandard}>
-            Load standard rubric
+            Загрузить стандартную рубрику
           </Button>
         )}
       </div>
@@ -461,20 +462,20 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
       <form className="demo-admin__form" onSubmit={save}>
         <fieldset className="rubric-edit" disabled={locked}>
           <label className="rubric-edit__field">
-            <span className="demo-admin__label">Goal</span>
+            <span className="demo-admin__label">Цель</span>
             <textarea
               className="jury-input"
               rows={2}
               maxLength={500}
-              placeholder="What the jury is assessing overall"
+              placeholder="Что жюри оценивает в целом"
               value={draft.goal}
               onChange={(e) => update({ goal: e.target.value })}
             />
           </label>
 
           <div className="rubric-edit__field">
-            <span className="demo-admin__label">Score scale</span>
-            {draft.bands.length === 0 && <p className="demo-admin__muted">No scale yet. Add bands that cover {SCORE_MIN}–{SCORE_MAX}.</p>}
+            <span className="demo-admin__label">Шкала оценок</span>
+            {draft.bands.length === 0 && <p className="demo-admin__muted">Шкалы пока нет. Добавьте диапазоны, покрывающие {SCORE_MIN}–{SCORE_MAX}.</p>}
             {draft.bands.map((b, i) => (
               <div key={b.key} className="rubric-band">
                 <span className="rubric-band__from" aria-hidden>
@@ -486,19 +487,19 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                   min={starts[i]}
                   max={SCORE_MAX}
                   step={1}
-                  aria-label={`Band ${i + 1} ends at`}
+                  aria-label={`Диапазон ${i + 1}: конец`}
                   value={b.to}
                   onChange={(e) => update({ bands: draft.bands.map((x) => (x.key === b.key ? { ...x, to: e.target.value } : x)) })}
                 />
                 <input
                   className="jury-input"
                   maxLength={120}
-                  aria-label={`Band ${i + 1} meaning`}
-                  placeholder="What this score means"
+                  aria-label={`Диапазон ${i + 1}: описание`}
+                  placeholder="Что означает эта оценка"
                   value={b.label}
                   onChange={(e) => update({ bands: draft.bands.map((x) => (x.key === b.key ? { ...x, label: e.target.value } : x)) })}
                 />
-                <Button variant="plain" size="small" aria-label={`Remove band ${i + 1}`} onClick={() => update({ bands: draft.bands.filter((x) => x.key !== b.key) })}>
+                <Button variant="plain" size="small" aria-label={`Удалить диапазон ${i + 1}`} onClick={() => update({ bands: draft.bands.filter((x) => x.key !== b.key) })}>
                   ✕
                 </Button>
               </div>
@@ -510,7 +511,7 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                 disabled={draft.bands.length >= SCORE_MAX || (starts.at(-1) ?? 0) >= SCORE_MAX}
                 onClick={() => update({ bands: [...draft.bands, { key: ++draftKey, to: String(SCORE_MAX), label: '' }] })}
               >
-                Add band
+                Добавить диапазон
               </Button>
               {draft.bands.length > 0 && (
                 <span className={problem ? 'jury-weight jury-weight--off' : 'jury-weight jury-weight--ok'}>{problem ?? `Covers ${SCORE_MIN}–${SCORE_MAX} ✓`}</span>
@@ -519,18 +520,18 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
           </div>
 
           <div className="rubric-edit__field">
-            <span className="demo-admin__label">Notes for judges</span>
+            <span className="demo-admin__label">Заметки для судей</span>
             {draft.notes.map((n, i) => (
               <div key={n.key} className="rubric-note">
                 <textarea
                   className="jury-input"
                   rows={2}
                   maxLength={300}
-                  aria-label={`Note ${i + 1}`}
+                  aria-label={`Заметка ${i + 1}`}
                   value={n.text}
                   onChange={(e) => update({ notes: draft.notes.map((x) => (x.key === n.key ? { ...x, text: e.target.value } : x)) })}
                 />
-                <Button variant="plain" size="small" aria-label={`Remove note ${i + 1}`} onClick={() => update({ notes: draft.notes.filter((x) => x.key !== n.key) })}>
+                <Button variant="plain" size="small" aria-label={`Удалить заметку ${i + 1}`} onClick={() => update({ notes: draft.notes.filter((x) => x.key !== n.key) })}>
                   ✕
                 </Button>
               </div>
@@ -542,18 +543,18 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
                 disabled={draft.notes.length >= MAX_NOTES}
                 onClick={() => update({ notes: [...draft.notes, { key: ++draftKey, text: '' }] })}
               >
-                Add note
+                Добавить заметку
               </Button>
             </div>
           </div>
 
           <label className="rubric-edit__field">
-            <span className="demo-admin__label">Key point</span>
+            <span className="demo-admin__label">Главное</span>
             <textarea
               className="jury-input"
               rows={2}
               maxLength={300}
-              placeholder="The one thing judges should keep in mind"
+              placeholder="Главное, что судьям нужно помнить"
               value={draft.emphasis}
               onChange={(e) => update({ emphasis: e.target.value })}
             />
@@ -564,10 +565,10 @@ function RubricCard({ sheet, demoDayId, onChange }: { sheet: DemoDayJurySheet; d
         {!locked && (
           <div className="demo-admin__actions">
             <Button type="submit" variant="filled" size="small" disabled={busy || problem !== null}>
-              Save rubric
+              Сохранить рубрику
             </Button>
             <Button variant="plain" size="small" disabled={busy} onClick={() => setDraft(toRubricDraft(sheet.rubric))}>
-              Reset
+              Сбросить
             </Button>
           </div>
         )}
@@ -610,7 +611,7 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
     const target = sheet.judges.find((j) => j.id === mergeInto)
     if (!target) return
     const ok = window.confirm(
-      `Merge ${source.name} into ${target.name}? ${source.name}'s scores fill the cells ${target.name} left empty (where both scored, ${target.name}'s score stays), their devices sign in as ${target.name}, and ${source.name} is removed.`,
+      `Объединить ${source.name} с ${target.name}? Оценки ${source.name} заполнят пустые ячейки ${target.name} (где оценили оба, остаётся оценка ${target.name}), устройства ${source.name} войдут как ${target.name}, а ${source.name} будет удалён.`,
     )
     if (!ok) return
     if (await run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/judges/${source.id}/merge`, { method: 'POST', token, body: { intoJudgeId: target.id } }))) {
@@ -646,8 +647,8 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
 
   function remove(judgeId: string, judgeName: string) {
     const n = scoreCount.get(judgeId) ?? 0
-    const scores = n === 0 ? '' : ` and their ${n === 1 ? '1 score' : `${n} scores`}`
-    if (!window.confirm(`Remove ${judgeName}${scores}? This cannot be undone.`)) return
+    const scores = n === 0 ? '' : ` и его ${n} ${plural(n, ['оценку', 'оценки', 'оценок'])}`
+    if (!window.confirm(`Удалить ${judgeName}${scores}? Это нельзя отменить.`)) return
     run(() => api<DemoDayJurySheet>(`/demo-days/${demoDayId}/judges/${judgeId}`, { method: 'DELETE', token }))
   }
 
@@ -655,20 +656,20 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Judges ({sheet.judges.length})</h2>
+          <h2 className="demo-admin__section-title">Судьи ({sheet.judges.length})</h2>
           <p className="demo-admin__muted">
-            Judges usually add themselves by opening the jury link and typing their name. You can also add a judge here and enter their scores in the Scores tab.
+            Обычно судьи добавляются сами: открывают ссылку для жюри и вводят имя. Можно также добавить судью здесь и внести его оценки на вкладке «Оценки».
           </p>
         </div>
       </div>
 
       {locked ? (
-        <p className="demo-admin__muted">Results are published, so the jury is locked. Unpublish results to change it.</p>
+        <p className="demo-admin__muted">Результаты опубликованы, поэтому состав жюри заблокирован. Снимите результаты с публикации, чтобы изменить его.</p>
       ) : (
         <form className="demo-admin__add" onSubmit={add}>
-          <input className="jury-input" aria-label="Judge name" placeholder="Judge name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="jury-input" aria-label="Имя судьи" placeholder="Имя судьи" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" variant="filled" size="small" disabled={busy || !name.trim()}>
-            Add judge
+            Добавить судью
           </Button>
         </form>
       )}
@@ -676,15 +677,15 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
       {error && <p className="demo-admin__error">{error}</p>}
 
       {sheet.judges.length === 0 ? (
-        <p className="demo-admin__muted">No judges yet.</p>
+        <p className="demo-admin__muted">Судей пока нет.</p>
       ) : (
         <ul className="jury-judges">
           {sheet.judges.map((j) => (
             <li key={j.id} className="jury-judges__row">
               {mergingId === j.id ? (
                 <form className="jury-judges__edit" onSubmit={(e) => merge(e, j)}>
-                  <select className="demo-admin__select" aria-label={`Merge ${j.name} into`} value={mergeInto} autoFocus onChange={(e) => setMergeInto(e.target.value)}>
-                    <option value="">Merge {j.name} into…</option>
+                  <select className="demo-admin__select" aria-label={`Объединить ${j.name} с`} value={mergeInto} autoFocus onChange={(e) => setMergeInto(e.target.value)}>
+                    <option value="">Объединить {j.name} с…</option>
                     {sheet.judges
                       .filter((o) => o.id !== j.id)
                       .map((o) => (
@@ -694,20 +695,20 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
                       ))}
                   </select>
                   <Button type="submit" variant="filled" size="small" disabled={busy || !mergeInto}>
-                    Merge
+                    Объединить
                   </Button>
                   <Button variant="plain" size="small" onClick={() => setMergingId(null)}>
-                    Cancel
+                    Отмена
                   </Button>
                 </form>
               ) : editingId === j.id ? (
                 <form className="jury-judges__edit" onSubmit={(e) => rename(e, j.id)}>
-                  <input className="jury-input" aria-label="New name" maxLength={60} value={editName} autoFocus onChange={(e) => setEditName(e.target.value)} />
+                  <input className="jury-input" aria-label="Новое имя" maxLength={60} value={editName} autoFocus onChange={(e) => setEditName(e.target.value)} />
                   <Button type="submit" variant="filled" size="small" disabled={busy || !editName.trim()}>
-                    Save
+                    Сохранить
                   </Button>
                   <Button variant="plain" size="small" onClick={() => setEditingId(null)}>
-                    Cancel
+                    Отмена
                   </Button>
                 </form>
               ) : (
@@ -717,7 +718,7 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
                     <span className="demo-admin__muted">{judgeMeta(j, scoreCount.get(j.id) ?? 0)}</span>
                     {demoDay.presenters.length > 0 && (
                       <span className={(finished.get(j.id) ?? 0) === demoDay.presenters.length ? 'jury-judges__done jury-judges__done--all' : 'jury-judges__done'}>
-                        {finished.get(j.id) ?? 0} of {demoDay.presenters.length} teams fully scored
+                        Полностью оценено команд: {finished.get(j.id) ?? 0} из {demoDay.presenters.length}
                       </span>
                     )}
                   </div>
@@ -733,7 +734,7 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
                           setEditName(j.name)
                         }}
                       >
-                        Rename
+                        Переименовать
                       </Button>
                       {sheet.judges.length > 1 && (
                         <Button
@@ -746,11 +747,11 @@ function JudgesCard({ sheet, demoDay, onChange }: { sheet: DemoDayJurySheet; dem
                             setEditingId(null)
                           }}
                         >
-                          Merge…
+                          Объединить…
                         </Button>
                       )}
                       <Button variant="destructive" size="small" disabled={busy} onClick={() => remove(j.id, j.name)}>
-                        Remove
+                        Удалить
                       </Button>
                     </div>
                   )}
@@ -794,14 +795,14 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
   }, [sheet])
 
   if (!sheet) {
-    return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Loading scores…" />}</Card>
+    return <Card>{error ? <p className="demo-admin__error">{error}</p> : <ListSkeleton rows={5} label="Загружаем оценки…" />}</Card>
   }
 
   if (sheet.judges.length === 0 || demoDay.presenters.length === 0) {
     return (
       <Card>
         <p className="demo-admin__muted">
-          {sheet.judges.length === 0 ? 'Add judges in the Jury tab first.' : 'Add presenters to the lineup first.'}
+          {sheet.judges.length === 0 ? 'Сначала добавьте судей на вкладке «Жюри».' : 'Сначала добавьте выступающих в порядок выступлений.'}
         </p>
       </Card>
     )
@@ -823,15 +824,15 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
     <Card>
       <div className="demo-admin__section-header">
         <div>
-          <h2 className="demo-admin__section-title">Scores</h2>
+          <h2 className="demo-admin__section-title">Оценки</h2>
           <p className="demo-admin__muted">
             {sheet.scoresLocked
-              ? 'Results are published, so scores are read-only.'
-              : `Judges who use the jury link fill this in themselves; it refreshes every few seconds. To correct or enter a score, type a whole number from ${SCORE_MIN} to the max (it saves when you leave the cell); clear a cell to remove its score.`}
+              ? 'Результаты опубликованы, оценки доступны только для чтения.'
+              : `Судьи, вошедшие по ссылке, заполняют таблицу сами; она обновляется каждые несколько секунд. Чтобы исправить или внести оценку, введите целое число от ${SCORE_MIN} до максимума (сохраняется, когда вы покидаете ячейку); очистите ячейку, чтобы удалить оценку.`}
           </p>
         </div>
         <label className="jury-judge-pick">
-          <span className="demo-admin__label">Judge</span>
+          <span className="demo-admin__label">Судья</span>
           <select className="demo-admin__select" value={activeJudge.id} onChange={(e) => setJudgeId(e.target.value)}>
             {sheet.judges.map((j) => (
               <option key={j.id} value={j.id}>
@@ -844,16 +845,16 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
 
       <p className="jury-progress">
         <strong>
-          {scored} of {demoDay.presenters.length}
+          {scored} из {demoDay.presenters.length}
         </strong>{' '}
-        presenters fully scored by {activeJudge.name}
+        выступающих полностью оценено судьёй {activeJudge.name}
       </p>
 
       <div className="jury-table-wrap">
         <table className="jury-table">
           <thead>
             <tr>
-              <th className="jury-table__presenter">Presenter</th>
+              <th className="jury-table__presenter">Выступающие</th>
               {sheet.criteria.map((c) => (
                 <th key={c.id} title={c.description ?? undefined}>
                   <span className="jury-table__crit">{c.name}</span>
@@ -863,8 +864,8 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                 </th>
               ))}
               <th>
-                <span className="jury-table__crit">Total</span>
-                <span className="jury-table__crit-meta">out of 100</span>
+                <span className="jury-table__crit">Итог</span>
+                <span className="jury-table__crit-meta">из 100</span>
               </th>
             </tr>
           </thead>
@@ -878,7 +879,7 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                   className={p.id === demoDay.currentPresenterId ? 'jury-table__row--now' : undefined}
                 >
                   <th scope="row" className="jury-table__presenter">
-                    {p.id === demoDay.currentPresenterId && <span className="stage-chip">On stage</span>}
+                    {p.id === demoDay.currentPresenterId && <span className="stage-chip">На сцене</span>}
                     <div className="jury-table__who">
                       <PresenterPhoto presenter={p} size={32} />
                       <span>
@@ -911,8 +912,8 @@ export function ScoresTab({ demoDay }: { demoDay: DemoDay }) {
                         onSaved={applyScore}
                       />
                       {activeJudge.source === 'link' && typedByAdmin.has(scoreKey(p.id, activeJudge.id, c.id)) && (
-                        <span className="jury-cell-admin" title="Entered or changed by an admin, not by the judge">
-                          ✎ admin
+                        <span className="jury-cell-admin" title="Внесено или изменено администратором, а не судьёй">
+                          ✎ админ
                         </span>
                       )}
                     </td>
@@ -958,7 +959,7 @@ function ScoreCell({ demoDayId, presenterId, judgeId, criterionId, label, maxSco
     }
     if (value !== null && !isValidScore(value, maxScore)) {
       setState('error')
-      setError(`Enter a whole number from ${SCORE_MIN} to ${maxScore}`)
+      setError(`Введите целое число от ${SCORE_MIN} до ${maxScore}`)
       return
     }
     setState('saving')
