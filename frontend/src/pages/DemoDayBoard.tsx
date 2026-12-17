@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button, PresenterCard, PresenterPhoto, ShareLinkButton, Skeleton, SkeletonGroup } from '../components'
@@ -53,14 +53,19 @@ export function DemoDayBoard() {
     }
   }, [path, token, attempt])
 
-  // Nobody touches the projector during pitches, so when the stage moves on,
-  // bring the "On stage" and "Up next" cards into view. Keyed on the team (and
-  // full screen, which swaps the scroll container) so polling never re-scrolls.
+  // Nobody touches the projector during pitches, so the lineup follows the
+  // stage: rows that have finished slide up out of a clipping frame and the
+  // on-stage row takes the top spot. Keyed on the team (and full screen, which
+  // resizes the cards) so polling never re-animates.
   const nowId = demoDay && demoDay.status !== 'results_published' ? demoDay.currentPresenterId : null
+  const { gridRef: lineupRef, frameStyle: lineupFrameStyle, gridStyle: lineupGridStyle } = useRowSlide(nowId, demoDay?.presenters.length ?? 0, isFullscreen)
+
+  // If the next team's card is still below the screen after the slide, scroll
+  // the page the rest of the way. Waits for the slide so it measures final positions.
   useEffect(() => {
     if (!nowId) return
-    const frame = requestAnimationFrame(() => revealStage(isFullscreen ? boardRef.current : null))
-    return () => cancelAnimationFrame(frame)
+    const timer = window.setTimeout(() => revealStage(isFullscreen ? boardRef.current : null), ROW_SLIDE_MS + 50)
+    return () => window.clearTimeout(timer)
   }, [nowId, isFullscreen])
 
   const toggleFullscreen = useCallback(() => {
@@ -148,13 +153,15 @@ export function DemoDayBoard() {
       {demoDay.presenters.length === 0 ? (
         <p className="demo-board__subtitle">The lineup will be announced soon.</p>
       ) : (
-        <ol className="demo-board__grid">
-          {demoDay.presenters.map((p) => (
-            <li key={p.id}>
+        <div className="demo-board__lineup" style={lineupFrameStyle}>
+          <ol ref={lineupRef} className="demo-board__grid" style={lineupGridStyle}>
+            {demoDay.presenters.map((p) => (
+            <li key={p.id} data-presenter-id={p.id}>
               <PresenterCard presenter={p} stage={p.id === stage.now?.id ? 'now' : p.id === stage.next?.id ? 'next' : undefined} />
             </li>
-          ))}
-        </ol>
+            ))}
+          </ol>
+        </div>
       )}
 
       {showQr && joinUrl && <QrOverlay url={joinUrl} code={demoDay.joinCode!} onClose={() => setShowQr(false)} />}
@@ -255,6 +262,41 @@ function QrOverlay({ url, code, onClose }: { url: string; code: string; onClose:
       </div>
     </div>
   )
+}
+
+const ROW_SLIDE_MS = 700
+// Room around the clipped lineup so card borders and shadows aren't cut off.
+const LINEUP_BLEED = 12
+
+// Slides the lineup so the on-stage team's row is the first one shown. Earlier
+// rows move up out of a clipping frame whose height shrinks with them, so the
+// page below doesn't jump. With nobody on stage every row shows.
+function useRowSlide(nowId: string | null, count: number, isFullscreen: boolean) {
+  const gridRef = useRef<HTMLOListElement>(null)
+  const [shift, setShift] = useState<{ offset: number; height: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    const measure = () => {
+      const row = nowId ? grid.querySelector<HTMLElement>(`[data-presenter-id="${CSS.escape(nowId)}"]`) : null
+      // The grid is the cards' offsetParent, and offsetTop ignores the slide
+      // transform, so this is the row's resting distance from the first row.
+      const offset = row ? row.offsetTop : 0
+      setShift((prev) => (prev?.offset === offset && prev.height === grid.offsetHeight ? prev : { offset, height: grid.offsetHeight }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(grid)
+    return () => observer.disconnect()
+  }, [nowId, count, isFullscreen])
+
+  const offset = shift?.offset ?? 0
+  return {
+    gridRef,
+    frameStyle: shift ? { height: shift.height - offset + LINEUP_BLEED * 2 } : undefined,
+    gridStyle: offset ? { transform: `translateY(${-offset}px)` } : undefined,
+  }
 }
 
 const STAGE_MARGIN = 24
